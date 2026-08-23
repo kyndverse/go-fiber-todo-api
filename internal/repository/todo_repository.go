@@ -3,7 +3,7 @@ package repository
 import (
 	"context"
 
-	todo "github.com/IhsanJati/go-fiber-todo-api/internal/todo/entity"
+	todo "github.com/IhsanJati/go-fiber-todo-api/internal/entity"
 )
 
 type TodoRepository interface {

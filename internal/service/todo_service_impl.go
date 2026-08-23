@@ -3,9 +3,9 @@ package service
 import (
 	"context"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/entity"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/repository"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/go-playground/validator/v10"
 )
 

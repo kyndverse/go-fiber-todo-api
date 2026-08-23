@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/entity"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 )
 
 type todoRepositoryImpl struct {

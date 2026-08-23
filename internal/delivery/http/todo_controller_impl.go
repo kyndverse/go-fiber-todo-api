@@ -1,10 +1,10 @@
-package controller
+package http
 
 import (
 	"strconv"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/service"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
 	"github.com/gofiber/fiber/v3"
 )
 

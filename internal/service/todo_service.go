@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 )
 
 type TodoService interface {

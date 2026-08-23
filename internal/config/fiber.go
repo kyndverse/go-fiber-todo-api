@@ -1,7 +1,13 @@
 package config
 
 import (
-	"github.com/IhsanJati/go-fiber-todo-api/internal/middleware"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
+	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"github.com/spf13/viper"
 )
@@ -16,5 +22,96 @@ func NewFiber(config *viper.Viper) *fiber.App {
 }
 
 func NewErrorHandler() fiber.ErrorHandler {
-	return middleware.ErrorHandler
+	return ErrorHandler
+}
+
+func ErrorHandler(c fiber.Ctx, err error) error {
+	// JSON binding / parsing error
+	if _, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
+		return c.Status(fiber.StatusBadRequest).JSON(
+			model.ErrorResponse{
+				Code:   fiber.StatusBadRequest,
+				Status: "BAD_REQUEST",
+				Errors: mapBindingError(err),
+			},
+		)
+	}
+
+	// Not found error
+	if errors.Is(err, model.ErrTodoNotFound) {
+		return c.Status(fiber.StatusNotFound).JSON(
+			model.ErrorResponse{
+				Code:    fiber.StatusNotFound,
+				Status:  "NOT_FOUND",
+				Message: err.Error(),
+			},
+		)
+	}
+
+	// Validation error
+	if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+		return c.Status(fiber.StatusBadRequest).JSON(
+			model.ErrorResponse{
+				Code:   fiber.StatusBadRequest,
+				Status: "BAD_REQUEST",
+				Errors: mapValidationErrors(validationErrors),
+			},
+		)
+	}
+
+	// Fiber HTTP error
+	if fiberError, ok := errors.AsType[*fiber.Error](err); ok {
+		return c.Status(fiberError.Code).JSON(
+			model.ErrorResponse{
+				Code:    fiberError.Code,
+				Status:  "INTERNAL_SERVER_ERROR",
+				Message: fiberError.Message,
+			},
+		)
+	}
+
+	// Unknown error
+	return c.Status(fiber.StatusInternalServerError).JSON(
+		model.ErrorResponse{
+			Code:    fiber.StatusInternalServerError,
+			Status:  "INTERNAL_SERVER_ERROR",
+			Message: "Internal server error",
+		},
+	)
+}
+
+func mapValidationErrors(
+	errs validator.ValidationErrors,
+) map[string][]string {
+
+	result := make(map[string][]string)
+
+	for _, err := range errs {
+		field := strings.ToLower(err.Field())
+
+		result[field] = append(
+			result[field],
+			err.Tag(),
+		)
+	}
+
+	return result
+}
+
+func mapBindingError(err error) map[string][]string {
+	result := make(map[string][]string)
+
+	if typeError, ok := errors.AsType[*json.UnmarshalTypeError](err); ok {
+		result[typeError.Field] = []string{
+			fmt.Sprintf("must be a %s", typeError.Type.Kind()),
+		}
+
+		return result
+	}
+
+	result["body"] = []string{
+		"invalid request body",
+	}
+
+	return result
 }

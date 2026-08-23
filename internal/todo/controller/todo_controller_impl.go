@@ -1,0 +1,109 @@
+package controller
+
+import (
+	"strconv"
+
+	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/service"
+	"github.com/gofiber/fiber/v3"
+)
+
+type todoControllerImpl struct {
+	service service.TodoService
+}
+
+func NewTodoController(
+	service service.TodoService,
+) TodoController {
+	return &todoControllerImpl{
+		service: service,
+	}
+}
+
+func (h *todoControllerImpl) Create(c fiber.Ctx) error {
+	request := new(model.TodoCreateRequest)
+	if err := c.Bind().Body(request); err != nil {
+		return err
+	}
+
+	todo, err := h.service.CreateTodo(c.Context(), *request)
+	if err != nil {
+		return err
+	}
+
+	response := model.WebResponse{
+		Data: todo,
+	}
+
+	return c.Status(fiber.StatusCreated).JSON(response)
+}
+
+func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
+	todos, err := h.service.FindAll(c.Context())
+	if err != nil {
+		return err
+	}
+
+	response := model.WebResponse{
+		Data: todos,
+	}
+
+	return c.JSON(response)
+}
+
+func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+	if err != nil {
+		return fiber.ErrBadRequest
+	}
+
+	todos, err := h.service.FindById(c.Context(), int32(id))
+	if err != nil {
+		return err
+	}
+
+	response := model.WebResponse{
+		Data: todos,
+	}
+
+	return c.JSON(response)
+}
+
+func (h *todoControllerImpl) Update(c fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+	if err != nil {
+		return fiber.ErrBadRequest
+	}
+
+	request := new(model.TodoUpdateRequest)
+	if err := c.Bind().Body(request); err != nil {
+		return err
+	}
+
+	todo, err := h.service.Update(c.Context(), int32(id), *request)
+	if err != nil {
+		return err
+	}
+
+	response := model.WebResponse{
+		Data: todo,
+	}
+
+	return c.JSON(response)
+}
+
+func (h *todoControllerImpl) Delete(c fiber.Ctx) error {
+	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+	if err != nil {
+		return fiber.ErrBadRequest
+	}
+	if err := h.service.Delete(c.Context(), int32(id)); err != nil {
+		return err
+	}
+
+	response := model.WebResponse{
+		Message: "Delete successfully!",
+	}
+
+	return c.JSON(response)
+}

@@ -1,0 +1,111 @@
+package repository
+
+import (
+	"context"
+	"database/sql"
+
+	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/todo/model"
+)
+
+type todoRepositoryImpl struct {
+	DB *sql.DB
+}
+
+func NewTodoRepository(db *sql.DB) TodoRepository {
+	return &todoRepositoryImpl{
+		DB: db,
+	}
+}
+
+func (repo *todoRepositoryImpl) Insert(ctx context.Context, todo entity.Todo) (entity.Todo, error) {
+	script := "INSERT INTO todos(description) VALUES (?)"
+	result, err := repo.DB.ExecContext(ctx, script, todo.Description)
+
+	if err != nil {
+		return todo, err
+	}
+
+	id, err := result.LastInsertId()
+	if err != nil {
+		return todo, err
+	}
+
+	todo.Id = int32(id)
+
+	return todo, nil
+}
+
+func (repo *todoRepositoryImpl) FindById(ctx context.Context, id int32) (entity.Todo, error) {
+	script := "SELECT id, description, is_completed FROM todos WHERE id = ?"
+	rows, err := repo.DB.QueryContext(ctx, script, id)
+
+	todo := entity.Todo{}
+	if err != nil {
+		return todo, err
+	}
+
+	defer rows.Close()
+
+	if rows.Next() {
+		rows.Scan(&todo.Id, &todo.Description, &todo.IsCompleted)
+		return todo, nil
+	} else {
+		return todo, model.ErrTodoNotFound
+	}
+}
+
+func (repo *todoRepositoryImpl) FindAll(ctx context.Context) ([]entity.Todo, error) {
+	script := "SELECT * FROM todos"
+	rows, err := repo.DB.QueryContext(ctx, script)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	todos := []entity.Todo{}
+	for rows.Next() {
+		todo := entity.Todo{}
+		rows.Scan(&todo.Id, &todo.Description, &todo.IsCompleted)
+
+		todos = append(todos, todo)
+	}
+
+	if err = rows.Err(); err != nil {
+		return nil, err
+	}
+
+	return todos, nil
+}
+
+func (repo *todoRepositoryImpl) Update(ctx context.Context, id int32, todo entity.Todo) (entity.Todo, error) {
+	script := "UPDATE todos SET description = ?, is_completed = ?, WHERE id = ?"
+	_, err := repo.DB.ExecContext(ctx, script, todo.Description, todo.IsCompleted, id)
+	if err != nil {
+		return todo, err
+	}
+	todo.Id = int32(id)
+
+	return todo, nil
+}
+
+func (repo *todoRepositoryImpl) Delete(ctx context.Context, id int32) error {
+	script := "DELETE FROM todos WHERE id = ?"
+	result, err := repo.DB.ExecContext(ctx, script, id)
+	if err != nil {
+		return err
+	}
+
+	row, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if row == 0 {
+		return model.ErrTodoNotFound
+	}
+
+	return nil
+}

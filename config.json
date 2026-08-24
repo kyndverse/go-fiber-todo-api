@@ -17,5 +17,9 @@
       "max": 100,
       "lifetime": 300
     }
+  },
+  "jwt": {
+    "secret" : "5kzaUuDTR7tB4BLlLyMuRMeatsZlK7SdZB6nQceKoe9",
+    "expiration": 10
   }
 }

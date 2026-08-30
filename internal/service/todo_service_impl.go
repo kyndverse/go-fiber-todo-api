@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"math"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
@@ -64,10 +65,30 @@ func (s *todoServiceImpl) Update(ctx context.Context, id int32, request model.To
 	}, nil
 }
 
-func (s *todoServiceImpl) FindAll(ctx context.Context) ([]model.TodoResponse, error) {
-	todos, err := s.Repo.FindAll(ctx)
+func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRequest) ([]model.TodoResponse, model.PageMetadata, error) {
+	if err := s.Validate.Struct(request); err != nil {
+		return nil, model.PageMetadata{}, err
+	}
+
+	todos, err := s.Repo.FindAll(ctx, request.Page, request.Size)
 	if err != nil {
-		return nil, err
+		return nil, model.PageMetadata{}, err
+	}
+
+	totalItem, err := s.Repo.Count(ctx)
+	if err != nil {
+		return nil, model.PageMetadata{}, err
+	}
+
+	totalPage := int64(math.Ceil(
+		float64(totalItem) / float64(request.Size),
+	))
+
+	paging := model.PageMetadata{
+		Page:      request.Page,
+		Size:      request.Size,
+		TotalPage: totalPage,
+		TotalItem: totalItem,
 	}
 
 	var todoResponse []model.TodoResponse
@@ -79,7 +100,7 @@ func (s *todoServiceImpl) FindAll(ctx context.Context) ([]model.TodoResponse, er
 		})
 	}
 
-	return todoResponse, nil
+	return todoResponse, paging, nil
 }
 
 func (s *todoServiceImpl) FindById(ctx context.Context, id int32) (model.TodoResponse, error) {

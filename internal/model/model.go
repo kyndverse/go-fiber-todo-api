@@ -1,9 +1,17 @@
 package model
 
-type WebResponse struct {
-	Message string `json:"message,omitempty"`
-	Data    any    `json:"data,omitempty"`
-	Errors  any    `json:"errors,omitempty"`
+type WebResponse[T any] struct {
+	Data    T             `json:"data,omitempty"`
+	Paging  *PageMetadata `json:"paging,omitempty"`
+	Message string        `json:"message,omitempty"`
+	Errors  string        `json:"errors,omitempty"`
+}
+
+type PageMetadata struct {
+	Page      int   `json:"page"`
+	Size      int   `json:"size"`
+	TotalItem int64 `json:"total_item"`
+	TotalPage int64 `json:"total_page"`
 }
 
 type ErrorResponse struct {

@@ -55,9 +55,11 @@ func (repo *todoRepositoryImpl) FindById(ctx context.Context, id int32) (entity.
 	}
 }
 
-func (repo *todoRepositoryImpl) FindAll(ctx context.Context) ([]entity.Todo, error) {
-	script := "SELECT * FROM todos"
-	rows, err := repo.DB.QueryContext(ctx, script)
+func (repo *todoRepositoryImpl) FindAll(ctx context.Context, page int, size int) ([]entity.Todo, error) {
+	offset := (page - 1) * size
+
+	script := "SELECT * FROM todos LIMIT ? OFFSET ?"
+	rows, err := repo.DB.QueryContext(ctx, script, size, offset)
 
 	if err != nil {
 		return nil, err
@@ -65,10 +67,13 @@ func (repo *todoRepositoryImpl) FindAll(ctx context.Context) ([]entity.Todo, err
 
 	defer rows.Close()
 
-	todos := []entity.Todo{}
+	todos := make([]entity.Todo, 0, size)
 	for rows.Next() {
 		todo := entity.Todo{}
-		rows.Scan(&todo.Id, &todo.Description, &todo.IsCompleted)
+
+		if err := rows.Scan(&todo.Id, &todo.Description, &todo.IsCompleted); err != nil {
+			return nil, err
+		}
 
 		todos = append(todos, todo)
 	}
@@ -108,4 +113,17 @@ func (repo *todoRepositoryImpl) Delete(ctx context.Context, id int32) error {
 	}
 
 	return nil
+}
+
+func (repo *todoRepositoryImpl) Count(ctx context.Context) (int64, error) {
+	script := `SELECT COUNT(*) FROM todos`
+
+	var total int64
+
+	err := repo.DB.QueryRowContext(ctx, script).Scan(&total)
+	if err != nil {
+		return 0, err
+	}
+
+	return total, nil
 }

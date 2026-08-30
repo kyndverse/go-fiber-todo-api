@@ -14,3 +14,8 @@ type TodoResponse struct {
 	Description string `json:"description"`
 	IsCompleted bool   `json:"is_completed"`
 }
+
+type TodoFindRequest struct {
+	Page int `json:"page" validate:"min=1"`
+	Size int `json:"size" validate:"min=1,max=100"`
+}

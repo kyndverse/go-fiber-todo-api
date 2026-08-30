@@ -31,7 +31,7 @@ func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse{
+	response := model.WebResponse[model.TodoResponse]{
 		Data: todo,
 	}
 
@@ -39,13 +39,19 @@ func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 }
 
 func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
-	todos, err := h.service.FindAll(c.Context())
+	request := &model.TodoFindRequest{
+		Page: fiber.Query[int](c, "page", 1),
+		Size: fiber.Query[int](c, "size", 10),
+	}
+
+	todos, paging, err := h.service.FindAll(c.Context(), request)
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse{
-		Data: todos,
+	response := model.WebResponse[[]model.TodoResponse]{
+		Data:   todos,
+		Paging: &paging,
 	}
 
 	return c.JSON(response)
@@ -57,13 +63,13 @@ func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
 		return fiber.ErrBadRequest
 	}
 
-	todos, err := h.service.FindById(c.Context(), int32(id))
+	todo, err := h.service.FindById(c.Context(), int32(id))
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse{
-		Data: todos,
+	response := model.WebResponse[model.TodoResponse]{
+		Data: todo,
 	}
 
 	return c.JSON(response)
@@ -85,7 +91,7 @@ func (h *todoControllerImpl) Update(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse{
+	response := model.WebResponse[model.TodoResponse]{
 		Data: todo,
 	}
 
@@ -101,8 +107,9 @@ func (h *todoControllerImpl) Delete(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse{
+	response := model.WebResponse[bool]{
 		Message: "Delete successfully!",
+		Data:    true,
 	}
 
 	return c.JSON(response)

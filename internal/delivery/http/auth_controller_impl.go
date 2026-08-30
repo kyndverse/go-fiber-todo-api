@@ -31,7 +31,7 @@ func (ac authControllerImpl) Register(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse{
+	response := model.WebResponse[model.RegisterUserResponse]{
 		Data: user,
 	}
 
@@ -52,7 +52,7 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse{
+	response := model.WebResponse[model.LoginResponse]{
 		Data: user,
 	}
 

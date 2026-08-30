@@ -103,13 +103,13 @@ func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRe
 	return todoResponse, &paging, nil
 }
 
-func (s *todoServiceImpl) FindById(ctx context.Context, id int32) (model.TodoResponse, error) {
+func (s *todoServiceImpl) FindById(ctx context.Context, id int32) (*model.TodoResponse, error) {
 	todo, err := s.Repo.FindById(ctx, id)
 	if err != nil {
-		return model.TodoResponse{}, err
+		return nil, err
 	}
 
-	return model.TodoResponse{
+	return &model.TodoResponse{
 		Id:          int(todo.Id),
 		Description: todo.Description,
 		IsCompleted: todo.IsCompleted,

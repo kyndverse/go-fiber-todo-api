@@ -68,7 +68,7 @@ func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
 		return err
 	}
 
-	response := model.WebResponse[model.TodoResponse]{
+	response := model.WebResponse[*model.TodoResponse]{
 		Data: todo,
 	}
 

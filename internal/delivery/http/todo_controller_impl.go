@@ -40,8 +40,8 @@ func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 
 func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
 	request := &model.TodoFindRequest{
-		Page: fiber.Query[int](c, "page", 1),
-		Size: fiber.Query[int](c, "size", 10),
+		Page: fiber.Query(c, "page", 1),
+		Size: fiber.Query(c, "size", 10),
 	}
 
 	todos, paging, err := h.service.FindAll(c.Context(), request)

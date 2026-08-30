@@ -27,7 +27,7 @@ func (s *todoServiceImpl) CreateTodo(ctx context.Context, request *model.TodoCre
 		return nil, err
 	}
 
-	entity := entity.Todo{
+	entity := &entity.Todo{
 		Description: request.Description,
 	}
 
@@ -48,7 +48,7 @@ func (s *todoServiceImpl) Update(ctx context.Context, id int32, request *model.T
 		return nil, err
 	}
 
-	todo := entity.Todo{
+	todo := &entity.Todo{
 		Description: request.Description,
 		IsCompleted: request.IsCompleted,
 	}

@@ -18,7 +18,7 @@ func NewTodoRepository(db *sql.DB) TodoRepository {
 	}
 }
 
-func (repo *todoRepositoryImpl) Insert(ctx context.Context, todo entity.Todo) (entity.Todo, error) {
+func (repo *todoRepositoryImpl) Insert(ctx context.Context, todo *entity.Todo) (*entity.Todo, error) {
 	script := "INSERT INTO todos(description) VALUES (?)"
 	result, err := repo.DB.ExecContext(ctx, script, todo.Description)
 
@@ -36,11 +36,11 @@ func (repo *todoRepositoryImpl) Insert(ctx context.Context, todo entity.Todo) (e
 	return todo, nil
 }
 
-func (repo *todoRepositoryImpl) FindById(ctx context.Context, id int32) (entity.Todo, error) {
+func (repo *todoRepositoryImpl) FindById(ctx context.Context, id int32) (*entity.Todo, error) {
 	script := "SELECT id, description, is_completed FROM todos WHERE id = ?"
 	rows, err := repo.DB.QueryContext(ctx, script, id)
 
-	todo := entity.Todo{}
+	todo := &entity.Todo{}
 	if err != nil {
 		return todo, err
 	}
@@ -85,7 +85,7 @@ func (repo *todoRepositoryImpl) FindAll(ctx context.Context, page int, size int)
 	return todos, nil
 }
 
-func (repo *todoRepositoryImpl) Update(ctx context.Context, id int32, todo entity.Todo) (entity.Todo, error) {
+func (repo *todoRepositoryImpl) Update(ctx context.Context, id int32, todo *entity.Todo) (*entity.Todo, error) {
 	script := "UPDATE todos SET description = ?, is_completed = ?, WHERE id = ?"
 	_, err := repo.DB.ExecContext(ctx, script, todo.Description, todo.IsCompleted, id)
 	if err != nil {

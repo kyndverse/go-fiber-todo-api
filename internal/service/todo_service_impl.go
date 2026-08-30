@@ -22,9 +22,9 @@ func NewTodoService(repo repository.TodoRepository, validate *validator.Validate
 	}
 }
 
-func (s *todoServiceImpl) CreateTodo(ctx context.Context, request model.TodoCreateRequest) (model.TodoResponse, error) {
+func (s *todoServiceImpl) CreateTodo(ctx context.Context, request *model.TodoCreateRequest) (*model.TodoResponse, error) {
 	if err := s.Validate.Struct(request); err != nil {
-		return model.TodoResponse{}, err
+		return nil, err
 	}
 
 	entity := entity.Todo{
@@ -33,19 +33,19 @@ func (s *todoServiceImpl) CreateTodo(ctx context.Context, request model.TodoCrea
 
 	result, err := s.Repo.Insert(ctx, entity)
 	if err != nil {
-		return model.TodoResponse{}, err
+		return nil, err
 	}
 
-	return model.TodoResponse{
+	return &model.TodoResponse{
 		Id:          int(result.Id),
 		Description: result.Description,
 		IsCompleted: result.IsCompleted,
 	}, nil
 }
 
-func (s *todoServiceImpl) Update(ctx context.Context, id int32, request model.TodoUpdateRequest) (model.TodoResponse, error) {
+func (s *todoServiceImpl) Update(ctx context.Context, id int32, request *model.TodoUpdateRequest) (*model.TodoResponse, error) {
 	if err := s.Validate.Struct(request); err != nil {
-		return model.TodoResponse{}, err
+		return nil, err
 	}
 
 	todo := entity.Todo{
@@ -55,29 +55,29 @@ func (s *todoServiceImpl) Update(ctx context.Context, id int32, request model.To
 
 	result, err := s.Repo.Update(ctx, id, todo)
 	if err != nil {
-		return model.TodoResponse{}, err
+		return nil, err
 	}
 
-	return model.TodoResponse{
+	return &model.TodoResponse{
 		Id:          int(result.Id),
 		Description: request.Description,
 		IsCompleted: request.IsCompleted,
 	}, nil
 }
 
-func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRequest) ([]model.TodoResponse, model.PageMetadata, error) {
+func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRequest) ([]model.TodoResponse, *model.PageMetadata, error) {
 	if err := s.Validate.Struct(request); err != nil {
-		return nil, model.PageMetadata{}, err
+		return nil, nil, err
 	}
 
 	todos, err := s.Repo.FindAll(ctx, request.Page, request.Size)
 	if err != nil {
-		return nil, model.PageMetadata{}, err
+		return nil, nil, err
 	}
 
 	totalItem, err := s.Repo.Count(ctx)
 	if err != nil {
-		return nil, model.PageMetadata{}, err
+		return nil, nil, err
 	}
 
 	totalPage := int64(math.Ceil(
@@ -100,7 +100,7 @@ func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRe
 		})
 	}
 
-	return todoResponse, paging, nil
+	return todoResponse, &paging, nil
 }
 
 func (s *todoServiceImpl) FindById(ctx context.Context, id int32) (model.TodoResponse, error) {

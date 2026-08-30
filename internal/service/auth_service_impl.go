@@ -29,24 +29,24 @@ func NewAuthService(userRepo repository.UserRepository, validate *validator.Vali
 	}
 }
 
-func (s authServiceImpl) Register(ctx context.Context, request model.RegisterUserRequest) (model.RegisterUserResponse, error) {
+func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error) {
 	if err := s.Validate.Struct(request); err != nil {
-		return model.RegisterUserResponse{}, err
+		return nil, err
 	}
 
 	user, err := s.UserRepo.FindByEmail(ctx, request.Email)
 
 	if err == nil {
-		return model.RegisterUserResponse{}, errors.New("user with this email already exists")
+		return nil, errors.New("user with this email already exists")
 	}
 
 	if !errors.Is(err, sql.ErrNoRows) {
-		return model.RegisterUserResponse{}, err
+		return nil, err
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
 	if err != nil {
-		return model.RegisterUserResponse{}, err
+		return nil, err
 	}
 
 	user.Password = string(hashedPassword)
@@ -54,27 +54,27 @@ func (s authServiceImpl) Register(ctx context.Context, request model.RegisterUse
 
 	user, err = s.UserRepo.Insert(ctx, user)
 	if err != nil {
-		return model.RegisterUserResponse{}, err
+		return nil, err
 	}
 
-	return model.RegisterUserResponse{
+	return &model.RegisterUserResponse{
 		ID:    user.ID,
 		Email: user.Email,
 	}, nil
 }
 
-func (s authServiceImpl) Login(ctx context.Context, request model.LoginRequest) (model.LoginResponse, error) {
+func (s authServiceImpl) Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error) {
 	if err := s.Validate.Struct(request); err != nil {
-		return model.LoginResponse{}, err
+		return nil, err
 	}
 
 	user, err := s.UserRepo.FindByEmail(ctx, request.Email)
 	if err != nil {
-		return model.LoginResponse{}, err
+		return nil, err
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
-		return model.LoginResponse{}, errors.New("password or email incorrect")
+		return nil, errors.New("password or email incorrect")
 	}
 
 	claim := jwt.MapClaims{
@@ -85,10 +85,10 @@ func (s authServiceImpl) Login(ctx context.Context, request model.LoginRequest) 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claim)
 	tokenString, err := token.SignedString([]byte(s.JwtSecret))
 	if err != nil {
-		return model.LoginResponse{}, err
+		return nil, err
 	}
 
-	return model.LoginResponse{
+	return &model.LoginResponse{
 		Token: tokenString,
 	}, nil
 }

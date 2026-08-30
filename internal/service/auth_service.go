@@ -7,6 +7,6 @@ import (
 )
 
 type AuthService interface {
-	Register(ctx context.Context, request model.RegisterUserRequest) (model.RegisterUserResponse, error)
-	Login(ctx context.Context, request model.LoginRequest) (model.LoginResponse, error)
+	Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error)
+	Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error)
 }

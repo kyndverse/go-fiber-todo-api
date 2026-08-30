@@ -26,12 +26,12 @@ func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 		return err
 	}
 
-	todo, err := h.service.CreateTodo(c.Context(), *request)
+	todo, err := h.service.CreateTodo(c.Context(), request)
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse[model.TodoResponse]{
+	response := model.WebResponse[*model.TodoResponse]{
 		Data: todo,
 	}
 
@@ -51,7 +51,7 @@ func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
 
 	response := model.WebResponse[[]model.TodoResponse]{
 		Data:   todos,
-		Paging: &paging,
+		Paging: paging,
 	}
 
 	return c.JSON(response)
@@ -86,12 +86,12 @@ func (h *todoControllerImpl) Update(c fiber.Ctx) error {
 		return err
 	}
 
-	todo, err := h.service.Update(c.Context(), int32(id), *request)
+	todo, err := h.service.Update(c.Context(), int32(id), request)
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse[model.TodoResponse]{
+	response := model.WebResponse[*model.TodoResponse]{
 		Data: todo,
 	}
 

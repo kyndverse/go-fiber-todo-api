@@ -26,12 +26,12 @@ func (ac authControllerImpl) Register(c fiber.Ctx) error {
 		return err
 	}
 
-	user, err := ac.AuthService.Register(c.Context(), *request)
+	user, err := ac.AuthService.Register(c.Context(), request)
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse[model.RegisterUserResponse]{
+	response := model.WebResponse[*model.RegisterUserResponse]{
 		Data: user,
 	}
 
@@ -47,12 +47,12 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 		return err
 	}
 
-	user, err := ac.AuthService.Login(ctx, *request)
+	user, err := ac.AuthService.Login(ctx, request)
 	if err != nil {
 		return err
 	}
 
-	response := model.WebResponse[model.LoginResponse]{
+	response := model.WebResponse[*model.LoginResponse]{
 		Data: user,
 	}
 

@@ -8,14 +8,17 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
 	"github.com/gofiber/fiber/v3"
+	"github.com/sirupsen/logrus"
 )
 
 type authControllerImpl struct {
+	Log         *logrus.Logger
 	AuthService service.AuthService
 }
 
-func NewAuthController(authService service.AuthService) AuthController {
+func NewAuthController(logger *logrus.Logger, authService service.AuthService) AuthController {
 	return &authControllerImpl{
+		Log:         logger,
 		AuthService: authService,
 	}
 }
@@ -23,6 +26,7 @@ func NewAuthController(authService service.AuthService) AuthController {
 func (ac authControllerImpl) Register(c fiber.Ctx) error {
 	request := new(model.RegisterUserRequest)
 	if err := c.Bind().Body(request); err != nil {
+		ac.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 
@@ -44,6 +48,7 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 
 	request := new(model.LoginRequest)
 	if err := c.Bind().Body(request); err != nil {
+		ac.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 

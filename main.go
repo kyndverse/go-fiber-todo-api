@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"log"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/config"
 	"github.com/gofiber/fiber/v3"
@@ -10,6 +9,7 @@ import (
 
 func main() {
 	viperConfig := config.NewViper()
+	log := config.NewLogger(viperConfig)
 	db := config.NewDatabase(viperConfig)
 	validate := config.NewValidator(viperConfig)
 	app := config.NewFiber(viperConfig)
@@ -19,6 +19,7 @@ func main() {
 		DB:       db,
 		Config:   viperConfig,
 		Validate: validate,
+		Log:      log,
 	})
 
 	webPort := viperConfig.GetInt("web.port")

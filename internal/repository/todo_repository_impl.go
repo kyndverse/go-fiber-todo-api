@@ -6,15 +6,18 @@ import (
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
+	"github.com/sirupsen/logrus"
 )
 
 type todoRepositoryImpl struct {
-	DB *sql.DB
+	DB  *sql.DB
+	Log *logrus.Logger
 }
 
-func NewTodoRepository(db *sql.DB) TodoRepository {
+func NewTodoRepository(db *sql.DB, logger *logrus.Logger) TodoRepository {
 	return &todoRepositoryImpl{
-		DB: db,
+		DB:  db,
+		Log: logger,
 	}
 }
 

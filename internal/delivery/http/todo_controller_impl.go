@@ -6,16 +6,17 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
 	"github.com/gofiber/fiber/v3"
+	"github.com/sirupsen/logrus"
 )
 
 type todoControllerImpl struct {
+	Log     *logrus.Logger
 	service service.TodoService
 }
 
-func NewTodoController(
-	service service.TodoService,
-) TodoController {
+func NewTodoController(logger *logrus.Logger, service service.TodoService) TodoController {
 	return &todoControllerImpl{
+		Log:     logger,
 		service: service,
 	}
 }
@@ -23,6 +24,7 @@ func NewTodoController(
 func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 	request := new(model.TodoCreateRequest)
 	if err := c.Bind().Body(request); err != nil {
+		h.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 
@@ -60,6 +62,7 @@ func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
 func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
 	if err != nil {
+		h.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
@@ -78,6 +81,7 @@ func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
 func (h *todoControllerImpl) Update(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
 	if err != nil {
+		h.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
@@ -101,6 +105,7 @@ func (h *todoControllerImpl) Update(c fiber.Ctx) error {
 func (h *todoControllerImpl) Delete(c fiber.Ctx) error {
 	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
 	if err != nil {
+		h.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 	if err := h.service.Delete(c.Context(), int32(id)); err != nil {

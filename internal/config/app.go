@@ -10,12 +10,14 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
+	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 )
 
 type BootstrapConfig struct {
 	DB       *sql.DB
 	App      *fiber.App
+	Log      *logrus.Logger
 	Validate *validator.Validate
 	Config   *viper.Viper
 }
@@ -25,16 +27,16 @@ func Bootstrap(config *BootstrapConfig) {
 	jwtExpiration := config.Config.GetDuration("jwt.expiration")
 
 	// Setup repo
-	todoRepository := repository.NewTodoRepository(config.DB)
-	userRepository := repository.NewUserRepository(config.DB)
+	todoRepository := repository.NewTodoRepository(config.DB, config.Log)
+	userRepository := repository.NewUserRepository(config.DB, config.Log)
 
 	// Setup service
-	todoService := service.NewTodoService(todoRepository, config.Validate)
-	authService := service.NewAuthService(userRepository, config.Validate, jwtSecret, jwtExpiration)
+	todoService := service.NewTodoService(config.Log, todoRepository, config.Validate)
+	authService := service.NewAuthService(config.Log, userRepository, config.Validate, jwtSecret, jwtExpiration)
 
 	// Setup controller
-	todoController := http.NewTodoController(todoService)
-	authController := http.NewAuthController(authService)
+	todoController := http.NewTodoController(config.Log, todoService)
+	authController := http.NewAuthController(config.Log, authService)
 
 	// setup middleware
 	authMiddleware := middleware.NewAuth(jwtSecret)

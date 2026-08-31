@@ -6,6 +6,9 @@
     "prefork": false,
     "port": 3000
   },
+  "log": {
+    "level": 6
+  },
   "database": {
     "username": "root",
     "password": "admin12345",
@@ -19,7 +22,7 @@
     }
   },
   "jwt": {
-    "secret" : "5kzaUuDTR7tB4BLlLyMuRMeatsZlK7SdZB6nQceKoe9",
+    "secret": "5kzaUuDTR7tB4BLlLyMuRMeatsZlK7SdZB6nQceKoe9",
     "expiration": 10
   }
 }

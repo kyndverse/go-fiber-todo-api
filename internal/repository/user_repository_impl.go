@@ -5,15 +5,18 @@ import (
 	"database/sql"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/sirupsen/logrus"
 )
 
 type userRepostoryImpl struct {
-	DB *sql.DB
+	DB  *sql.DB
+	Log *logrus.Logger
 }
 
-func NewUserRepository(db *sql.DB) UserRepository {
+func NewUserRepository(db *sql.DB, logger *logrus.Logger) UserRepository {
 	return &userRepostoryImpl{
-		DB: db,
+		DB:  db,
+		Log: logger,
 	}
 }
 

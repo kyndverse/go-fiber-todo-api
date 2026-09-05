@@ -2,19 +2,21 @@ package service
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"time"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/go-playground/validator/v10"
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/sirupsen/logrus"
 	"golang.org/x/crypto/bcrypt"
+	"gorm.io/gorm"
 )
 
 type authServiceImpl struct {
+	DB         *gorm.DB
 	Log        *logrus.Logger
 	UserRepo   repository.UserRepository
 	Validate   *validator.Validate
@@ -22,8 +24,9 @@ type authServiceImpl struct {
 	Expiration time.Duration
 }
 
-func NewAuthService(logger *logrus.Logger, userRepo repository.UserRepository, validate *validator.Validate, jwtSecret string, expiration time.Duration) AuthService {
+func NewAuthService(db *gorm.DB, logger *logrus.Logger, userRepo repository.UserRepository, validate *validator.Validate, jwtSecret string, expiration time.Duration) AuthService {
 	return &authServiceImpl{
+		DB:         db,
 		Log:        logger,
 		UserRepo:   userRepo,
 		Validate:   validate,
@@ -33,20 +36,20 @@ func NewAuthService(logger *logrus.Logger, userRepo repository.UserRepository, v
 }
 
 func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error) {
+	tx := s.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
 	if err := s.Validate.Struct(request); err != nil {
 		s.Log.WithError(err).Warn("error validating request body")
 		return nil, err
 	}
 
-	user, err := s.UserRepo.FindByEmail(ctx, request.Email)
+	var user entity.User
+	err := s.UserRepo.FindByEmail(tx, &user, request.Email)
+
 	if err == nil {
 		s.Log.Warn("user with this email already exists")
-		return nil, errors.New("user with this email already exists")
-	}
-
-	if !errors.Is(err, sql.ErrNoRows) {
-		s.Log.WithError(err).Error("error checking existing user by email")
-		return nil, err
+		return nil, model.ErrEmailConflict
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -58,8 +61,12 @@ func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUs
 	user.Password = string(hashedPassword)
 	user.Email = request.Email
 
-	user, err = s.UserRepo.Insert(ctx, user)
-	if err != nil {
+	if err := s.UserRepo.Create(tx, &user); err != nil {
+		s.Log.WithError(err).Error("error creating user")
+		return nil, err
+	}
+
+	if err := tx.Commit().Error; err != nil {
 		s.Log.WithError(err).Error("error creating user")
 		return nil, err
 	}
@@ -71,20 +78,28 @@ func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUs
 }
 
 func (s authServiceImpl) Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error) {
+	tx := s.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
 	if err := s.Validate.Struct(request); err != nil {
 		s.Log.WithError(err).Warn("error validating request body")
 		return nil, err
 	}
 
-	user, err := s.UserRepo.FindByEmail(ctx, request.Email)
-	if err != nil {
+	var user entity.User
+	if err := s.UserRepo.FindByEmail(tx, &user, request.Email); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.Log.WithError(err).Warn("email not found")
+			return nil, model.ErrAuth
+		}
+
 		s.Log.WithError(err).Error("error finding user by email")
 		return nil, err
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
 		s.Log.WithError(err).Error("error comparing password")
-		return nil, errors.New("password or email incorrect")
+		return nil, model.ErrAuth
 	}
 
 	claim := jwt.MapClaims{

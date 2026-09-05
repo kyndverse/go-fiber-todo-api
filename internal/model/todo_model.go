@@ -1,21 +1,30 @@
 package model
 
-type TodoCreateRequest struct {
-	Description string `validate:"required" json:"description"`
-}
-
-type TodoUpdateRequest struct {
-	Description string `validate:"required" json:"description"`
-	IsCompleted bool   `validate:"required" json:"is_completed"`
-}
-
 type TodoResponse struct {
-	Id          int    `json:"id"`
+	Id          int32  `json:"id"`
 	Description string `json:"description"`
-	IsCompleted bool   `json:"is_completed"`
+	IsCompleted bool   `json:"isCompleted"`
 }
 
-type TodoFindRequest struct {
+type CreateTodoRequest struct {
+	Description string `validate:"required" json:"description"`
+}
+
+type UpdateTodoRequest struct {
+	ID          int32  `validate:"required" json:"id"`
+	Description string `validate:"required" json:"description"`
+	IsCompleted bool   `json:"isCompleted"`
+}
+
+type SearchTodoRequest struct {
 	Page int `json:"page" validate:"min=1"`
 	Size int `json:"size" validate:"min=1,max=100"`
+}
+
+type GetTodoRequest struct {
+	ID int32 `json:"-" validate:"required"`
+}
+
+type DeleteTodoRequest struct {
+	ID int32 `json:"-" validate:"required"`
 }

@@ -3,9 +3,9 @@ package http
 import "github.com/gofiber/fiber/v3"
 
 type TodoController interface {
-	Create(c fiber.Ctx) error
-	FindByID(c fiber.Ctx) error
-	FindAll(c fiber.Ctx) error
-	Update(c fiber.Ctx) error
-	Delete(c fiber.Ctx) error
+	Create(ctx fiber.Ctx) error
+	Get(ctx fiber.Ctx) error
+	List(ctx fiber.Ctx) error
+	Update(ctx fiber.Ctx) error
+	Delete(ctx fiber.Ctx) error
 }

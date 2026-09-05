@@ -7,9 +7,9 @@ import (
 )
 
 type TodoService interface {
-	CreateTodo(ctx context.Context, request *model.TodoCreateRequest) (*model.TodoResponse, error)
-	FindById(ctx context.Context, id int32) (*model.TodoResponse, error)
-	FindAll(ctx context.Context, request *model.TodoFindRequest) ([]model.TodoResponse, *model.PageMetadata, error)
-	Update(ctx context.Context, id int32, request *model.TodoUpdateRequest) (*model.TodoResponse, error)
-	Delete(ctx context.Context, id int32) error
+	Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error)
+	Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error)
+	Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error)
+	Search(ctx context.Context, request *model.SearchTodoRequest) ([]model.TodoResponse, int64, error)
+	Delete(ctx context.Context, request *model.DeleteTodoRequest) error
 }

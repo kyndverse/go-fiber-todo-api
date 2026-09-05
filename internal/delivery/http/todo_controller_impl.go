@@ -1,6 +1,7 @@
 package http
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
@@ -21,14 +22,14 @@ func NewTodoController(logger *logrus.Logger, service service.TodoService) TodoC
 	}
 }
 
-func (h *todoControllerImpl) Create(c fiber.Ctx) error {
-	request := new(model.TodoCreateRequest)
-	if err := c.Bind().Body(request); err != nil {
-		h.Log.WithError(err).Warn("error parsing request body")
+func (t *todoControllerImpl) Create(ctx fiber.Ctx) error {
+	request := new(model.CreateTodoRequest)
+	if err := ctx.Bind().Body(request); err != nil {
+		t.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 
-	todo, err := h.service.CreateTodo(c.Context(), request)
+	todo, err := t.service.Create(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -37,18 +38,25 @@ func (h *todoControllerImpl) Create(c fiber.Ctx) error {
 		Data: todo,
 	}
 
-	return c.Status(fiber.StatusCreated).JSON(response)
+	return ctx.Status(fiber.StatusCreated).JSON(response)
 }
 
-func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
-	request := &model.TodoFindRequest{
-		Page: fiber.Query(c, "page", 1),
-		Size: fiber.Query(c, "size", 10),
+func (t *todoControllerImpl) List(ctx fiber.Ctx) error {
+	request := &model.SearchTodoRequest{
+		Page: fiber.Query(ctx, "page", 1),
+		Size: fiber.Query(ctx, "size", 10),
 	}
 
-	todos, paging, err := h.service.FindAll(c.Context(), request)
+	todos, total, err := t.service.Search(ctx, request)
 	if err != nil {
 		return err
+	}
+
+	paging := &model.PageMetadata{
+		Page:      request.Page,
+		Size:      request.Size,
+		TotalItem: total,
+		TotalPage: int64(math.Ceil(float64(total) / float64(request.Size))),
 	}
 
 	response := model.WebResponse[[]model.TodoResponse]{
@@ -56,17 +64,21 @@ func (h *todoControllerImpl) FindAll(c fiber.Ctx) error {
 		Paging: paging,
 	}
 
-	return c.JSON(response)
+	return ctx.JSON(response)
 }
 
-func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+func (t *todoControllerImpl) Get(ctx fiber.Ctx) error {
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		h.Log.WithError(err).Warn("error parsing params")
+		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
-	todo, err := h.service.FindById(c.Context(), int32(id))
+	request := &model.GetTodoRequest{
+		ID: int32(id),
+	}
+
+	todo, err := t.service.Get(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -75,22 +87,24 @@ func (h *todoControllerImpl) FindByID(c fiber.Ctx) error {
 		Data: todo,
 	}
 
-	return c.JSON(response)
+	return ctx.JSON(response)
 }
 
-func (h *todoControllerImpl) Update(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+func (t *todoControllerImpl) Update(ctx fiber.Ctx) error {
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		h.Log.WithError(err).Warn("error parsing params")
+		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
-	request := new(model.TodoUpdateRequest)
-	if err := c.Bind().Body(request); err != nil {
+	request := new(model.UpdateTodoRequest)
+	if err := ctx.Bind().Body(request); err != nil {
 		return err
 	}
 
-	todo, err := h.service.Update(c.Context(), int32(id), request)
+	request.ID = int32(id)
+
+	todo, err := t.service.Update(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -99,16 +113,21 @@ func (h *todoControllerImpl) Update(c fiber.Ctx) error {
 		Data: todo,
 	}
 
-	return c.JSON(response)
+	return ctx.JSON(response)
 }
 
-func (h *todoControllerImpl) Delete(c fiber.Ctx) error {
-	id, err := strconv.ParseInt(c.Params("id"), 10, 32)
+func (t *todoControllerImpl) Delete(ctx fiber.Ctx) error {
+	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		h.Log.WithError(err).Warn("error parsing params")
+		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
-	if err := h.service.Delete(c.Context(), int32(id)); err != nil {
+
+	request := &model.DeleteTodoRequest{
+		ID: int32(id),
+	}
+
+	if err := t.service.Delete(ctx, request); err != nil {
 		return err
 	}
 
@@ -117,5 +136,5 @@ func (h *todoControllerImpl) Delete(c fiber.Ctx) error {
 		Data:    true,
 	}
 
-	return c.JSON(response)
+	return ctx.JSON(response)
 }

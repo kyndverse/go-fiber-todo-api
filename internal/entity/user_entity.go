@@ -1,7 +1,7 @@
 package entity
 
 type User struct {
-	ID       int32
-	Email    string
-	Password string
+	ID       int32  `gorm:"column:id;primaryKey;autoIncrement"`
+	Email    string `gorm:"column:email"`
+	Password string `gorm:"column:password"`
 }

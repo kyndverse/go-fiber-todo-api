@@ -48,6 +48,28 @@ func ErrorHandler(c fiber.Ctx, err error) error {
 		)
 	}
 
+	// Conflict
+	if errors.Is(err, model.ErrEmailConflict) {
+		return c.Status(fiber.StatusConflict).JSON(
+			model.ErrorResponse{
+				Code:    fiber.StatusConflict,
+				Status:  "CONFLICT",
+				Message: err.Error(),
+			},
+		)
+	}
+
+	// Unauthorized
+	if errors.Is(err, model.ErrAuth) {
+		return c.Status(fiber.StatusUnauthorized).JSON(
+			model.ErrorResponse{
+				Code:    fiber.StatusUnauthorized,
+				Status:  "UNAUTHORIZED",
+				Message: err.Error(),
+			},
+		)
+	}
+
 	// Validation error
 	if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 		return c.Status(fiber.StatusBadRequest).JSON(

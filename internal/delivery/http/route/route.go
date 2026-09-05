@@ -25,8 +25,8 @@ func (c *RouteConfig) SetupGuestRoute() {
 func (c *RouteConfig) SetupAuthRoute() {
 	c.App.Use(c.AuthMiddleware)
 	c.App.Post("/api/todos", c.TodoController.Create)
-	c.App.Get("/api/todos", c.TodoController.FindAll)
-	c.App.Get("/api/todos/:id", c.TodoController.FindByID)
+	c.App.Get("/api/todos", c.TodoController.List)
+	c.App.Get("/api/todos/:id", c.TodoController.Get)
 	c.App.Put("/api/todos/:id", c.TodoController.Update)
 	c.App.Delete("/api/todos/:id", c.TodoController.Delete)
 }

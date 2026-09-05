@@ -2,137 +2,177 @@ package service
 
 import (
 	"context"
-	"math"
+	"errors"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/go-playground/validator/v10"
 	"github.com/sirupsen/logrus"
+	"gorm.io/gorm"
 )
 
 type todoServiceImpl struct {
+	DB       *gorm.DB
 	Log      *logrus.Logger
-	Repo     repository.TodoRepository
+	TodoRepo repository.TodoRepository
 	Validate *validator.Validate
 }
 
-func NewTodoService(logger *logrus.Logger, repo repository.TodoRepository, validate *validator.Validate) TodoService {
+func NewTodoService(db *gorm.DB, logger *logrus.Logger, todoRepository repository.TodoRepository, validate *validator.Validate) TodoService {
 	return &todoServiceImpl{
+		DB:       db,
 		Log:      logger,
-		Repo:     repo,
+		TodoRepo: todoRepository,
 		Validate: validate,
 	}
 }
 
-func (s *todoServiceImpl) CreateTodo(ctx context.Context, request *model.TodoCreateRequest) (*model.TodoResponse, error) {
-	if err := s.Validate.Struct(request); err != nil {
-		s.Log.WithError(err).Warn("error validating request body")
-		return nil, err
-	}
+func (t *todoServiceImpl) Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error) {
+	tx := t.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
 
-	entity := &entity.Todo{
-		Description: request.Description,
-	}
-
-	result, err := s.Repo.Insert(ctx, entity)
-	if err != nil {
-		s.Log.WithError(err).Error("error creating todo")
-		return nil, err
-	}
-
-	return &model.TodoResponse{
-		Id:          int(result.Id),
-		Description: result.Description,
-		IsCompleted: result.IsCompleted,
-	}, nil
-}
-
-func (s *todoServiceImpl) Update(ctx context.Context, id int32, request *model.TodoUpdateRequest) (*model.TodoResponse, error) {
-	if err := s.Validate.Struct(request); err != nil {
-		s.Log.WithError(err).Warn("error validating request body")
+	if err := t.Validate.Struct(request); err != nil {
+		t.Log.WithError(err).Warn("error validating request body")
 		return nil, err
 	}
 
 	todo := &entity.Todo{
 		Description: request.Description,
-		IsCompleted: request.IsCompleted,
 	}
 
-	result, err := s.Repo.Update(ctx, id, todo)
-	if err != nil {
-		s.Log.WithError(err).Error("error updating todo")
+	if err := t.TodoRepo.Create(tx, todo); err != nil {
+		t.Log.WithError(err).Error("error creating todo")
+		return nil, err
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		t.Log.WithError(err).Error("error creating todo")
 		return nil, err
 	}
 
 	return &model.TodoResponse{
-		Id:          int(result.Id),
-		Description: request.Description,
-		IsCompleted: request.IsCompleted,
-	}, nil
-}
-
-func (s *todoServiceImpl) FindAll(ctx context.Context, request *model.TodoFindRequest) ([]model.TodoResponse, *model.PageMetadata, error) {
-	if err := s.Validate.Struct(request); err != nil {
-		s.Log.WithError(err).Warn("error validating request body")
-		return nil, nil, err
-	}
-
-	todos, err := s.Repo.FindAll(ctx, request.Page, request.Size)
-	if err != nil {
-		s.Log.WithError(err).Error("error finding todo")
-		return nil, nil, err
-	}
-
-	totalItem, err := s.Repo.Count(ctx)
-	if err != nil {
-		s.Log.WithError(err).Error("error counting todo")
-		return nil, nil, err
-	}
-
-	totalPage := int64(math.Ceil(
-		float64(totalItem) / float64(request.Size),
-	))
-
-	paging := &model.PageMetadata{
-		Page:      request.Page,
-		Size:      request.Size,
-		TotalPage: totalPage,
-		TotalItem: totalItem,
-	}
-
-	var todoResponse []model.TodoResponse
-	for _, todo := range todos {
-		todoResponse = append(todoResponse, model.TodoResponse{
-			Id:          int(todo.Id),
-			Description: todo.Description,
-			IsCompleted: todo.IsCompleted,
-		})
-	}
-
-	return todoResponse, paging, nil
-}
-
-func (s *todoServiceImpl) FindById(ctx context.Context, id int32) (*model.TodoResponse, error) {
-	todo, err := s.Repo.FindById(ctx, id)
-	if err != nil {
-		s.Log.WithError(err).Error("error finding todo by id")
-		return nil, err
-	}
-
-	return &model.TodoResponse{
-		Id:          int(todo.Id),
+		Id:          todo.Id,
 		Description: todo.Description,
 		IsCompleted: todo.IsCompleted,
 	}, nil
 }
 
-func (s *todoServiceImpl) Delete(ctx context.Context, id int32) error {
-	err := s.Repo.Delete(ctx, id)
-	if err != nil {
-		s.Log.WithError(err).Error("error deleting todo")
+func (t *todoServiceImpl) Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error) {
+	tx := t.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
+	if err := t.Validate.Struct(request); err != nil {
+		t.Log.WithError(err).Warn("error validating request body")
+		return nil, err
+	}
+
+	todo := new(entity.Todo)
+	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Log.WithError(err).Warn("todo not found")
+			return nil, model.ErrTodoNotFound
+		}
+
+		t.Log.WithError(err).Error("error finding todo")
+		return nil, err
+	}
+
+	todo.Id = request.ID
+	todo.Description = request.Description
+	todo.IsCompleted = request.IsCompleted
+
+	if err := t.TodoRepo.Update(tx, todo); err != nil {
+		t.Log.WithError(err).Error("error updating todo")
+		return nil, err
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		t.Log.WithError(err).Error("error updating todo")
+		return nil, err
+	}
+
+	return &model.TodoResponse{
+		Id:          todo.Id,
+		Description: todo.Description,
+		IsCompleted: todo.IsCompleted,
+	}, nil
+}
+
+func (t *todoServiceImpl) Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error) {
+	tx := t.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
+	if err := t.Validate.Struct(request); err != nil {
+		t.Log.WithError(err).Warn("error validating request body")
+		return nil, err
+	}
+
+	todo := new(entity.Todo)
+	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Log.WithError(err).Warn("todo not found")
+			return nil, model.ErrTodoNotFound
+		}
+
+		t.Log.WithError(err).Error("error finding todo by id")
+		return nil, err
+	}
+
+	return &model.TodoResponse{
+		Id:          todo.Id,
+		Description: todo.Description,
+		IsCompleted: todo.IsCompleted,
+	}, nil
+
+}
+
+func (t *todoServiceImpl) Delete(ctx context.Context, request *model.DeleteTodoRequest) error {
+	tx := t.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
+	todo := new(entity.Todo)
+	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			t.Log.WithError(err).Warn("todo not found")
+			return model.ErrTodoNotFound
+		}
+
+		t.Log.WithError(err).Error("error finding todo")
+		return err
+	}
+
+	if err := t.TodoRepo.Delete(tx, todo); err != nil {
+		t.Log.WithError(err).Error("error deleting todo")
+		return err
+	}
+
+	if err := tx.Commit().Error; err != nil {
+		t.Log.WithError(err).Error("error deleting todo")
 		return err
 	}
 
 	return nil
+}
+
+func (t *todoServiceImpl) Search(ctx context.Context, request *model.SearchTodoRequest) ([]model.TodoResponse, int64, error) {
+	tx := t.DB.WithContext(ctx).Begin()
+	defer tx.Rollback()
+
+	todos, total, err := t.TodoRepo.Search(tx, request)
+	if err != nil {
+		t.Log.WithError(err).Error("error finding todo")
+		return nil, 0, err
+	}
+
+	responses := make([]model.TodoResponse, len(todos))
+	for i, todo := range todos {
+		responses[i] = model.TodoResponse{
+			Id:          todo.Id,
+			Description: todo.Description,
+			IsCompleted: todo.IsCompleted,
+		}
+	}
+
+	return responses, total, nil
 }

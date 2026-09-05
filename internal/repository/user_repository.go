@@ -1,12 +1,11 @@
 package repository
 
 import (
-	"context"
-
 	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"gorm.io/gorm"
 )
 
 type UserRepository interface {
-	Insert(ctx context.Context, user *entity.User) (*entity.User, error)
-	FindByEmail(ctx context.Context, email string) (*entity.User, error)
+	Create(db *gorm.DB, entity *entity.User) error
+	FindByEmail(db *gorm.DB, user *entity.User, email string) error
 }

@@ -111,10 +111,11 @@ func mapValidationErrors(
 	for _, err := range errs {
 		field := strings.ToLower(err.Field())
 
-		result[field] = append(
-			result[field],
-			err.Tag(),
-		)
+		if err.Param() != "" {
+			result[field] = append(result[field], fmt.Sprintf("%s %s", err.Tag(), err.Param()))
+		} else {
+			result[field] = append(result[field], err.Tag())
+		}
 	}
 
 	return result

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
@@ -71,7 +72,7 @@ func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoR
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			t.Log.WithError(err).Warn("todo not found")
-			return nil, model.ErrTodoNotFound
+			return nil, domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
 
 		t.Log.WithError(err).Error("error finding todo")
@@ -112,7 +113,7 @@ func (t *todoUseCaseImpl) Get(ctx context.Context, request *model.GetTodoRequest
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			t.Log.WithError(err).Warn("todo not found")
-			return nil, model.ErrTodoNotFound
+			return nil, domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
 
 		t.Log.WithError(err).Error("error finding todo by id")
@@ -135,7 +136,7 @@ func (t *todoUseCaseImpl) Delete(ctx context.Context, request *model.DeleteTodoR
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			t.Log.WithError(err).Warn("todo not found")
-			return model.ErrTodoNotFound
+			return domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
 
 		t.Log.WithError(err).Error("error finding todo")

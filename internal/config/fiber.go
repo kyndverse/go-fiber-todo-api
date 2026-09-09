@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
@@ -37,39 +39,6 @@ func ErrorHandler(c fiber.Ctx, err error) error {
 		)
 	}
 
-	// Not found error
-	if errors.Is(err, model.ErrTodoNotFound) {
-		return c.Status(fiber.StatusNotFound).JSON(
-			model.ErrorResponse{
-				Code:    fiber.StatusNotFound,
-				Status:  "NOT_FOUND",
-				Message: err.Error(),
-			},
-		)
-	}
-
-	// Conflict
-	if errors.Is(err, model.ErrEmailConflict) {
-		return c.Status(fiber.StatusConflict).JSON(
-			model.ErrorResponse{
-				Code:    fiber.StatusConflict,
-				Status:  "CONFLICT",
-				Message: err.Error(),
-			},
-		)
-	}
-
-	// Unauthorized
-	if errors.Is(err, model.ErrAuth) {
-		return c.Status(fiber.StatusUnauthorized).JSON(
-			model.ErrorResponse{
-				Code:    fiber.StatusUnauthorized,
-				Status:  "UNAUTHORIZED",
-				Message: err.Error(),
-			},
-		)
-	}
-
 	// Validation error
 	if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 		return c.Status(fiber.StatusBadRequest).JSON(
@@ -81,12 +50,24 @@ func ErrorHandler(c fiber.Ctx, err error) error {
 		)
 	}
 
+	// App Error
+	if appErr, ok := errors.AsType[*domain.AppError](err); ok {
+		status := statusFromErrorType(appErr.Type)
+		return c.Status(status).JSON(
+			model.ErrorResponse{
+				Code:    status,
+				Status:  string(appErr.Type),
+				Message: appErr.Message,
+			},
+		)
+	}
+
 	// Fiber HTTP error
 	if fiberError, ok := errors.AsType[*fiber.Error](err); ok {
 		return c.Status(fiberError.Code).JSON(
 			model.ErrorResponse{
 				Code:    fiberError.Code,
-				Status:  "INTERNAL_SERVER_ERROR",
+				Status:  http.StatusText(fiberError.Code),
 				Message: fiberError.Message,
 			},
 		)
@@ -137,4 +118,26 @@ func mapBindingError(err error) map[string][]string {
 	}
 
 	return result
+}
+
+func statusFromErrorType(errorType domain.ErrorType) int {
+	switch errorType {
+	case domain.ErrorBadRequest:
+		return fiber.StatusBadRequest
+
+	case domain.ErrorNotFound:
+		return fiber.StatusNotFound
+
+	case domain.ErrorConflict:
+		return fiber.StatusConflict
+
+	case domain.ErrorUnauthorized:
+		return fiber.StatusUnauthorized
+
+	case domain.ErrorForbidden:
+		return fiber.StatusForbidden
+
+	default:
+		return fiber.StatusInternalServerError
+	}
 }

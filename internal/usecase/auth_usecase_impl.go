@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
@@ -49,7 +50,7 @@ func (s authUseCaseImpl) Register(ctx context.Context, request *model.RegisterUs
 
 	if err == nil {
 		s.Log.Warn("user with this email already exists")
-		return nil, model.ErrEmailConflict
+		return nil, domain.NewError(domain.ErrorConflict, "email already used")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -90,7 +91,7 @@ func (s authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest)
 	if err := s.UserRepo.FindByEmail(tx, &user, request.Email); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			s.Log.WithError(err).Warn("email not found")
-			return nil, model.ErrAuth
+			return nil, domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
 		}
 
 		s.Log.WithError(err).Error("error finding user by email")
@@ -99,7 +100,7 @@ func (s authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest)
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
 		s.Log.WithError(err).Error("error comparing password")
-		return nil, model.ErrAuth
+		return nil, domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
 	}
 
 	claim := jwt.MapClaims{

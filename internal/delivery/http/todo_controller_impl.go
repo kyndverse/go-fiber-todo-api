@@ -5,20 +5,20 @@ import (
 	"strconv"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/usecase"
 	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
 )
 
 type todoControllerImpl struct {
 	Log     *logrus.Logger
-	service service.TodoService
+	UseCase usecase.TodoUseCase
 }
 
-func NewTodoController(logger *logrus.Logger, service service.TodoService) TodoController {
+func NewTodoController(logger *logrus.Logger, useCase usecase.TodoUseCase) TodoController {
 	return &todoControllerImpl{
 		Log:     logger,
-		service: service,
+		UseCase: useCase,
 	}
 }
 
@@ -29,7 +29,7 @@ func (t *todoControllerImpl) Create(ctx fiber.Ctx) error {
 		return err
 	}
 
-	todo, err := t.service.Create(ctx, request)
+	todo, err := t.UseCase.Create(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -47,7 +47,7 @@ func (t *todoControllerImpl) List(ctx fiber.Ctx) error {
 		Size: fiber.Query(ctx, "size", 10),
 	}
 
-	todos, total, err := t.service.Search(ctx, request)
+	todos, total, err := t.UseCase.Search(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -78,7 +78,7 @@ func (t *todoControllerImpl) Get(ctx fiber.Ctx) error {
 		ID: int32(id),
 	}
 
-	todo, err := t.service.Get(ctx, request)
+	todo, err := t.UseCase.Get(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (t *todoControllerImpl) Update(ctx fiber.Ctx) error {
 
 	request.ID = int32(id)
 
-	todo, err := t.service.Update(ctx, request)
+	todo, err := t.UseCase.Update(ctx, request)
 	if err != nil {
 		return err
 	}
@@ -127,7 +127,7 @@ func (t *todoControllerImpl) Delete(ctx fiber.Ctx) error {
 		ID: int32(id),
 	}
 
-	if err := t.service.Delete(ctx, request); err != nil {
+	if err := t.UseCase.Delete(ctx, request); err != nil {
 		return err
 	}
 

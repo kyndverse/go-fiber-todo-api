@@ -1,11 +1,11 @@
-package service
+package usecase
 
 import (
 	"context"
 	"errors"
 	"time"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/go-playground/validator/v10"
@@ -15,7 +15,7 @@ import (
 	"gorm.io/gorm"
 )
 
-type authServiceImpl struct {
+type authUseCaseImpl struct {
 	DB         *gorm.DB
 	Log        *logrus.Logger
 	UserRepo   repository.UserRepository
@@ -24,8 +24,8 @@ type authServiceImpl struct {
 	Expiration time.Duration
 }
 
-func NewAuthService(db *gorm.DB, logger *logrus.Logger, userRepo repository.UserRepository, validate *validator.Validate, jwtSecret string, expiration time.Duration) AuthService {
-	return &authServiceImpl{
+func NewAuthUseCase(db *gorm.DB, logger *logrus.Logger, userRepo repository.UserRepository, validate *validator.Validate, jwtSecret string, expiration time.Duration) AuthUseCase {
+	return &authUseCaseImpl{
 		DB:         db,
 		Log:        logger,
 		UserRepo:   userRepo,
@@ -35,7 +35,7 @@ func NewAuthService(db *gorm.DB, logger *logrus.Logger, userRepo repository.User
 	}
 }
 
-func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error) {
+func (s authUseCaseImpl) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error) {
 	tx := s.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -77,7 +77,7 @@ func (s authServiceImpl) Register(ctx context.Context, request *model.RegisterUs
 	}, nil
 }
 
-func (s authServiceImpl) Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error) {
+func (s authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error) {
 	tx := s.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 

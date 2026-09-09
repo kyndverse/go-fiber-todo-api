@@ -1,7 +1,7 @@
 package repository
 
 import (
-	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"

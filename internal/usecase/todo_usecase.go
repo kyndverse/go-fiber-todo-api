@@ -1,4 +1,4 @@
-package service
+package usecase
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 )
 
-type TodoService interface {
+type TodoUseCase interface {
 	Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error)
 	Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error)
 	Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error)

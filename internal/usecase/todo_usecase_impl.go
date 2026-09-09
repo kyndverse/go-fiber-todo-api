@@ -1,10 +1,10 @@
-package service
+package usecase
 
 import (
 	"context"
 	"errors"
 
-	"github.com/IhsanJati/go-fiber-todo-api/internal/entity"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/go-playground/validator/v10"
@@ -12,15 +12,15 @@ import (
 	"gorm.io/gorm"
 )
 
-type todoServiceImpl struct {
+type todoUseCaseImpl struct {
 	DB       *gorm.DB
 	Log      *logrus.Logger
 	TodoRepo repository.TodoRepository
 	Validate *validator.Validate
 }
 
-func NewTodoService(db *gorm.DB, logger *logrus.Logger, todoRepository repository.TodoRepository, validate *validator.Validate) TodoService {
-	return &todoServiceImpl{
+func NewTodoUseCase(db *gorm.DB, logger *logrus.Logger, todoRepository repository.TodoRepository, validate *validator.Validate) TodoUseCase {
+	return &todoUseCaseImpl{
 		DB:       db,
 		Log:      logger,
 		TodoRepo: todoRepository,
@@ -28,7 +28,7 @@ func NewTodoService(db *gorm.DB, logger *logrus.Logger, todoRepository repositor
 	}
 }
 
-func (t *todoServiceImpl) Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error) {
+func (t *todoUseCaseImpl) Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error) {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -58,7 +58,7 @@ func (t *todoServiceImpl) Create(ctx context.Context, request *model.CreateTodoR
 	}, nil
 }
 
-func (t *todoServiceImpl) Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error) {
+func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error) {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -99,7 +99,7 @@ func (t *todoServiceImpl) Update(ctx context.Context, request *model.UpdateTodoR
 	}, nil
 }
 
-func (t *todoServiceImpl) Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error) {
+func (t *todoUseCaseImpl) Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error) {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -127,7 +127,7 @@ func (t *todoServiceImpl) Get(ctx context.Context, request *model.GetTodoRequest
 
 }
 
-func (t *todoServiceImpl) Delete(ctx context.Context, request *model.DeleteTodoRequest) error {
+func (t *todoUseCaseImpl) Delete(ctx context.Context, request *model.DeleteTodoRequest) error {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -155,7 +155,7 @@ func (t *todoServiceImpl) Delete(ctx context.Context, request *model.DeleteTodoR
 	return nil
 }
 
-func (t *todoServiceImpl) Search(ctx context.Context, request *model.SearchTodoRequest) ([]model.TodoResponse, int64, error) {
+func (t *todoUseCaseImpl) Search(ctx context.Context, request *model.SearchTodoRequest) ([]model.TodoResponse, int64, error) {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 

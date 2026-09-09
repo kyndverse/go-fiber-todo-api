@@ -6,20 +6,20 @@ import (
 	"time"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/usecase"
 	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
 )
 
 type authControllerImpl struct {
 	Log         *logrus.Logger
-	AuthService service.AuthService
+	AuthUseCase usecase.AuthUseCase
 }
 
-func NewAuthController(logger *logrus.Logger, authService service.AuthService) AuthController {
+func NewAuthController(logger *logrus.Logger, authUseCase usecase.AuthUseCase) AuthController {
 	return &authControllerImpl{
 		Log:         logger,
-		AuthService: authService,
+		AuthUseCase: authUseCase,
 	}
 }
 
@@ -30,7 +30,7 @@ func (ac authControllerImpl) Register(c fiber.Ctx) error {
 		return err
 	}
 
-	user, err := ac.AuthService.Register(c.Context(), request)
+	user, err := ac.AuthUseCase.Register(c.Context(), request)
 	if err != nil {
 		return err
 	}
@@ -52,7 +52,7 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 		return err
 	}
 
-	user, err := ac.AuthService.Login(ctx, request)
+	user, err := ac.AuthUseCase.Login(ctx, request)
 	if err != nil {
 		return err
 	}

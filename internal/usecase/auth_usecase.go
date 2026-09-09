@@ -1,4 +1,4 @@
-package service
+package usecase
 
 import (
 	"context"
@@ -6,7 +6,7 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 )
 
-type AuthService interface {
+type AuthUseCase interface {
 	Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error)
 	Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, error)
 }

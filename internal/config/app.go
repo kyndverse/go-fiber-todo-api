@@ -5,7 +5,7 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http/middleware"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http/route"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
-	"github.com/IhsanJati/go-fiber-todo-api/internal/service"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/usecase"
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
 	"github.com/sirupsen/logrus"
@@ -25,17 +25,17 @@ func Bootstrap(config *BootstrapConfig) {
 	jwtSecret := config.Config.GetString("jwt.secret")
 	jwtExpiration := config.Config.GetDuration("jwt.expiration")
 
-	// Setup repo
+	// Setup repository
 	todoRepository := repository.NewTodoRepository(config.Log)
 	userRepository := repository.NewUserRepository(config.Log)
 
-	// Setup service
-	todoService := service.NewTodoService(config.DB, config.Log, todoRepository, config.Validate)
-	authService := service.NewAuthService(config.DB, config.Log, userRepository, config.Validate, jwtSecret, jwtExpiration)
+	// Setup usecase
+	todoUseCase := usecase.NewTodoUseCase(config.DB, config.Log, todoRepository, config.Validate)
+	authUseCase := usecase.NewAuthUseCase(config.DB, config.Log, userRepository, config.Validate, jwtSecret, jwtExpiration)
 
 	// Setup controller
-	todoController := http.NewTodoController(config.Log, todoService)
-	authController := http.NewAuthController(config.Log, authService)
+	todoController := http.NewTodoController(config.Log, todoUseCase)
+	authController := http.NewAuthController(config.Log, authUseCase)
 
 	// setup middleware
 	authMiddleware := middleware.NewAuth(jwtSecret)

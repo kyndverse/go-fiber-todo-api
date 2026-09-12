@@ -11,13 +11,13 @@ type CreateTodoRequest struct {
 }
 
 type UpdateTodoRequest struct {
-	ID          int32  `validate:"required" json:"id"`
-	Description string `validate:"required" json:"description"`
-	IsCompleted bool   `json:"isCompleted"`
+	ID          int32  `json:"-"`
+	Description *string `json:"description"`
+	IsCompleted *bool   `json:"isCompleted"`
 }
 
 type SearchTodoRequest struct {
-	UserID int32 `json:"user_id" validate:"min=1"`
+	UserID int32 `json:"-" validate:"min=1"`
 	Page   int   `json:"page" validate:"min=1"`
 	Size   int   `json:"size" validate:"min=1,max=100"`
 }

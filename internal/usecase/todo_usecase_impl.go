@@ -88,8 +88,14 @@ func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoR
 	}
 
 	todo.Id = request.ID
-	todo.Description = request.Description
-	todo.IsCompleted = request.IsCompleted
+
+	if request.Description != nil {
+		todo.Description = *request.Description
+	}
+
+	if request.IsCompleted != nil {
+		todo.IsCompleted = *request.IsCompleted
+	}
 
 	if err := t.TodoRepo.Update(tx, todo); err != nil {
 		t.Log.WithError(err).Error("error updating todo")

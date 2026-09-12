@@ -14,7 +14,7 @@
     "password": "admin12345",
     "host": "localhost",
     "port": 3306,
-    "name": "belajar_golang_database",
+    "name": "go_todo_db",
     "pool": {
       "idle": 10,
       "max": 100,

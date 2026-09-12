@@ -2,6 +2,7 @@ package route
 
 import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http/middleware"
 	"github.com/gofiber/fiber/v3"
 )
 
@@ -24,6 +25,7 @@ func (c *RouteConfig) SetupGuestRoute() {
 
 func (c *RouteConfig) SetupAuthRoute() {
 	c.App.Use(c.AuthMiddleware)
+	c.App.Use(middleware.ExtractUser())
 	c.App.Post("/api/todos", c.TodoController.Create)
 	c.App.Get("/api/todos", c.TodoController.List)
 	c.App.Get("/api/todos/:id", c.TodoController.Get)

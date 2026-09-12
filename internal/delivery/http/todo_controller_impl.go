@@ -29,7 +29,7 @@ func (t *todoControllerImpl) Create(ctx fiber.Ctx) error {
 		return err
 	}
 
-	todo, err := t.UseCase.Create(ctx, request)
+	todo, err := t.UseCase.Create(ctx.Context(), request)
 	if err != nil {
 		return err
 	}
@@ -47,7 +47,7 @@ func (t *todoControllerImpl) List(ctx fiber.Ctx) error {
 		Size: fiber.Query(ctx, "size", 10),
 	}
 
-	todos, total, err := t.UseCase.Search(ctx, request)
+	todos, total, err := t.UseCase.Search(ctx.Context(), request)
 	if err != nil {
 		return err
 	}

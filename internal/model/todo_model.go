@@ -17,8 +17,9 @@ type UpdateTodoRequest struct {
 }
 
 type SearchTodoRequest struct {
-	Page int `json:"page" validate:"min=1"`
-	Size int `json:"size" validate:"min=1,max=100"`
+	UserID int32 `json:"user_id" validate:"min=1"`
+	Page   int   `json:"page" validate:"min=1"`
+	Size   int   `json:"size" validate:"min=1,max=100"`
 }
 
 type GetTodoRequest struct {

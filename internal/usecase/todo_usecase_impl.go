@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
@@ -38,8 +39,15 @@ func (t *todoUseCaseImpl) Create(ctx context.Context, request *model.CreateTodoR
 		return nil, err
 	}
 
+	userId, err := auth.CurrentUserID(ctx)
+	if err != nil {
+		t.Log.WithError(err).Error("error getting user id from context")
+		return nil, err
+	}
+
 	todo := &entity.Todo{
 		Description: request.Description,
+		UserId:      userId,
 	}
 
 	if err := t.TodoRepo.Create(tx, todo); err != nil {
@@ -159,6 +167,14 @@ func (t *todoUseCaseImpl) Delete(ctx context.Context, request *model.DeleteTodoR
 func (t *todoUseCaseImpl) Search(ctx context.Context, request *model.SearchTodoRequest) ([]model.TodoResponse, int64, error) {
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
+
+	userID, err := auth.CurrentUserID(ctx)
+	if err != nil {
+		t.Log.WithError(err).Error("error getting user id from context")
+		return nil, 0, err
+	}
+
+	request.UserID = userID
 
 	todos, total, err := t.TodoRepo.Search(tx, request)
 	if err != nil {

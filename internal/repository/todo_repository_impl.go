@@ -20,12 +20,12 @@ func NewTodoRepository(logger *logrus.Logger) TodoRepository {
 
 func (t *todoRepositoryImpl) Search(db *gorm.DB, request *model.SearchTodoRequest) ([]entity.Todo, int64, error) {
 	var todos []entity.Todo
-	if err := db.Offset((request.Page - 1) * request.Size).Limit(request.Size).Find(&todos).Error; err != nil {
+	if err := db.Where("user_id = ?", request.UserID).Offset((request.Page - 1) * request.Size).Limit(request.Size).Find(&todos).Error; err != nil {
 		return nil, 0, err
 	}
 
 	var total int64
-	if err := db.Model(&entity.Todo{}).Count(&total).Error; err != nil {
+	if err := db.Model(&entity.Todo{}).Where("user_id = ?", request.UserID).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 

@@ -7,11 +7,12 @@ type TodoResponse struct {
 }
 
 type CreateTodoRequest struct {
+	UserID      int32  `json:"-"`
 	Description string `validate:"required" json:"description"`
 }
 
 type UpdateTodoRequest struct {
-	ID          int32  `json:"-"`
+	ID          int32   `json:"-"`
 	Description *string `json:"description"`
 	IsCompleted *bool   `json:"isCompleted"`
 }

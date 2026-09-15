@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
@@ -75,7 +76,7 @@ func (s *authUseCaseImpl) Register(ctx context.Context, request *model.RegisterU
 	}, nil
 }
 
-func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest) (*model.LoginResponse, string, error) {
+func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest, oldSessionID string) (*model.LoginResponse, string, error) {
 	tx := s.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
 
@@ -85,17 +86,28 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 	}
 
 	user := new(entity.User)
-	err := s.UserRepo.FindByEmail(tx, user, request.Email)
-	if err != nil {
-		return nil, "", domain.NewError(domain.ErrInvalidCredential, "email or password wrong")
+	if err := s.UserRepo.FindByEmail(tx, user, request.Email); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			s.Log.WithError(err).Warn("email not found")
+			return nil, "", domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
+		}
+		s.Log.WithError(err).Error("error finding user by email")
+		return nil, "", err
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
+		s.Log.WithError(err).Error("error comparing password")
 		return nil, "", domain.NewError(domain.ErrInvalidCredential, "email or password wrong")
+	}
+
+	if oldSessionID != "" {
+		err := s.sessionRepo.Delete(ctx, oldSessionID)
+		s.Log.WithError(err).Error("error delete session")
 	}
 
 	sessionID, err := auth.GenerateSessionID()
 	if err != nil {
+		s.Log.WithError(err).Error("error generate session ID")
 		return nil, "", err
 	}
 
@@ -110,6 +122,7 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 	}
 
 	if err := s.sessionRepo.Create(ctx, session, sessionDuration); err != nil {
+		s.Log.WithError(err).Error("error creating session")
 		return nil, "", err
 	}
 
@@ -127,7 +140,12 @@ func (s *authUseCaseImpl) Logout(ctx context.Context, sessionID string) error {
 		return nil
 	}
 
-	return s.sessionRepo.Delete(ctx, sessionID)
+	if err := s.sessionRepo.Delete(ctx, sessionID); err != nil {
+		s.Log.WithError(err).Error("error delete session")
+		return err
+	}
+
+	return nil
 }
 
 func (s *authUseCaseImpl) Me(ctx context.Context, userID int32) (*model.UserResponse, error) {
@@ -136,6 +154,7 @@ func (s *authUseCaseImpl) Me(ctx context.Context, userID int32) (*model.UserResp
 
 	user := new(entity.User)
 	if err := s.UserRepo.FindById(tx, user, userID); err != nil {
+		s.Log.WithError(err).Error("error find user by id")
 		return nil, err
 	}
 

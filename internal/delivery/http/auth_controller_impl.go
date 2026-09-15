@@ -53,7 +53,9 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 		return err
 	}
 
-	user, sessionId, err := ac.AuthUseCase.Login(ctx, request)
+	oldSessionID := c.Cookies("session_id")
+
+	user, sessionId, err := ac.AuthUseCase.Login(ctx, request, oldSessionID)
 	if err != nil {
 		return err
 	}

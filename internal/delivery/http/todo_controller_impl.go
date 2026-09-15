@@ -4,6 +4,7 @@ import (
 	"math"
 	"strconv"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/usecase"
 	"github.com/gofiber/fiber/v3"
@@ -29,6 +30,8 @@ func (t *todoControllerImpl) Create(ctx fiber.Ctx) error {
 		return err
 	}
 
+	request.UserID = auth.GetUserID(ctx)
+
 	todo, err := t.UseCase.Create(ctx.Context(), request)
 	if err != nil {
 		return err
@@ -46,6 +49,8 @@ func (t *todoControllerImpl) List(ctx fiber.Ctx) error {
 		Page: fiber.Query(ctx, "page", 1),
 		Size: fiber.Query(ctx, "size", 10),
 	}
+
+	request.UserID = auth.GetUserID(ctx)
 
 	todos, total, err := t.UseCase.Search(ctx.Context(), request)
 	if err != nil {

@@ -11,6 +11,7 @@ type RouteConfig struct {
 	TodoController http.TodoController
 	AuthController http.AuthController
 	AuthMiddleware *middleware.AuthMiddleware
+	CSRFMiddleware *middleware.CSRFMiddleware
 }
 
 func (c *RouteConfig) Setup() {
@@ -25,8 +26,11 @@ func (c *RouteConfig) SetupGuestRoute() {
 
 func (c *RouteConfig) SetupAuthRoute() {
 	c.App.Use(c.AuthMiddleware.Authenticate)
+	c.App.Use(c.CSRFMiddleware.Protect)
+
 	c.App.Post("/api/auth/logout", c.AuthController.Logout)
 	c.App.Get("/api/auth/me", c.AuthController.Me)
+	c.App.Get("/api/auth/csrf", c.AuthController.CSRF)
 
 	c.App.Post("/api/todos", c.TodoController.Create)
 	c.App.Get("/api/todos", c.TodoController.List)

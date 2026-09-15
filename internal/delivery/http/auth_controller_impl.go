@@ -116,3 +116,15 @@ func (ac *authControllerImpl) Me(c fiber.Ctx) error {
 
 	return c.Status(http.StatusOK).JSON(response)
 }
+
+func (ac *authControllerImpl) CSRF(c fiber.Ctx) error {
+	session := auth.GetSession(c)
+
+	response := model.WebResponse[model.CSRFResponse]{
+		Data: model.CSRFResponse{
+			Csrf_token: session.CSRFToken,
+		},
+	}
+
+	return c.Status(fiber.StatusOK).JSON(response)
+}

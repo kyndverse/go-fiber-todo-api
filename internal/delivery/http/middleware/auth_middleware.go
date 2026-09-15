@@ -29,6 +29,7 @@ func (m *AuthMiddleware) Authenticate(c fiber.Ctx) error {
 	}
 
 	auth.SetUserID(c, session.UserID)
+	auth.SetSession(c, session)
 
 	return c.Next()
 }

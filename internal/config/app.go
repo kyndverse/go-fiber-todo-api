@@ -39,12 +39,14 @@ func Bootstrap(config *BootstrapConfig) {
 
 	// setup middleware
 	authMiddleware := middleware.NewAuthMiddleware(sessionRepository)
+	csrfMiddleware := middleware.NewCSRFMiddleware()
 
 	routeConfig := route.RouteConfig{
 		App:            config.App,
 		TodoController: todoController,
 		AuthController: authController,
 		AuthMiddleware: authMiddleware,
+		CSRFMiddleware: csrfMiddleware,
 	}
 
 	routeConfig.Setup()

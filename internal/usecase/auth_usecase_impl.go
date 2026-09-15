@@ -101,13 +101,20 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 	}
 
 	if oldSessionID != "" {
-		err := s.sessionRepo.Delete(ctx, oldSessionID)
-		s.Log.WithError(err).Error("error delete session")
+		if err := s.sessionRepo.Delete(ctx, oldSessionID); err != nil {
+			s.Log.WithError(err).Error("error delete session")
+		}
 	}
 
-	sessionID, err := auth.GenerateSessionID()
+	sessionID, err := auth.GenerateSecureToken()
 	if err != nil {
 		s.Log.WithError(err).Error("error generate session ID")
+		return nil, "", err
+	}
+
+	csrfToken, err := auth.GenerateSecureToken()
+	if err != nil {
+		s.Log.WithError(err).Error("error generate csrf token")
 		return nil, "", err
 	}
 
@@ -117,6 +124,7 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 	session := &entity.Session{
 		ID:        sessionID,
 		UserID:    user.ID,
+		CSRFToken: csrfToken,
 		CreatedAt: now,
 		ExpiresAt: now.Add(sessionDuration),
 	}

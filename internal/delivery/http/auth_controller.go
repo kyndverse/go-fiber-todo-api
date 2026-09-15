@@ -7,4 +7,5 @@ type AuthController interface {
 	Login(c fiber.Ctx) error
 	Logout(c fiber.Ctx) error
 	Me(c fiber.Ctx) error
+	CSRF(c fiber.Ctx) error
 }

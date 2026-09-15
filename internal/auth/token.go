@@ -5,7 +5,7 @@ import (
 	"encoding/base64"
 )
 
-func GenerateSessionID() (string, error) {
+func GenerateSecureToken() (string, error) {
 	bytes := make([]byte, 32)
 
 	if _, err := rand.Read(bytes); err != nil {

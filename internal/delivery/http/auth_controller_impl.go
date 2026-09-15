@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/usecase"
 	"github.com/gofiber/fiber/v3"
@@ -52,12 +53,62 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 		return err
 	}
 
-	user, err := ac.AuthUseCase.Login(ctx, request)
+	user, sessionId, err := ac.AuthUseCase.Login(ctx, request)
 	if err != nil {
 		return err
 	}
 
+	c.Cookie(&fiber.Cookie{
+		Name:     "session_id",
+		Value:    sessionId,
+		Path:     "/",
+		HTTPOnly: true,
+		Secure:   false,
+		SameSite: "Lax",
+		MaxAge:   86400,
+	})
+
 	response := model.WebResponse[*model.LoginResponse]{
+		Data: user,
+	}
+
+	return c.Status(http.StatusOK).JSON(response)
+}
+
+func (ac *authControllerImpl) Logout(c fiber.Ctx) error {
+	sessionID := c.Cookies("session_id")
+
+	if err := ac.AuthUseCase.Logout(c.Context(), sessionID); err != nil {
+		return fiber.ErrUnauthorized
+	}
+
+	c.Cookie(&fiber.Cookie{
+		Name:     "session_id",
+		Value:    "",
+		Path:     "/",
+		HTTPOnly: true,
+		Secure:   false,
+		SameSite: "Lax",
+		Expires:  time.Unix(0, 0),
+		MaxAge:   -1,
+	})
+
+	response := model.WebResponse[*model.LoginResponse]{
+		Message: "Log out successfully!",
+	}
+
+	return c.Status(http.StatusOK).JSON(response)
+}
+
+func (ac *authControllerImpl) Me(c fiber.Ctx) error {
+	userID := auth.GetUserID(c)
+
+	user, err := ac.AuthUseCase.Me(c.Context(), userID)
+	if err != nil {
+		return fiber.ErrUnauthorized
+	}
+
+	response := model.WebResponse[*model.UserResponse]{
 		Data: user,
 	}
 

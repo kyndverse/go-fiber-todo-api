@@ -1,19 +1,15 @@
 package auth
 
 import (
-	"context"
-
-	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
+	"github.com/gofiber/fiber/v3"
 )
 
-const UserIDKey string = "userID"
+const userIDKey = "user_id"
 
-func CurrentUserID(ctx context.Context) (int32, error) {
-	userID, ok := ctx.Value(UserIDKey).(int32)
+func SetUserID(c fiber.Ctx, userID int32) {
+	c.Locals(userIDKey, userID)
+}
 
-	if !ok {
-		return 0, domain.NewError(domain.ErrorUnauthorized, "unauthorized")
-	}
-
-	return userID, nil
+func GetUserID(c fiber.Ctx) int32 {
+	return c.Locals(userIDKey).(int32)
 }

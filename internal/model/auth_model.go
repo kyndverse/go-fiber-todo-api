@@ -16,5 +16,6 @@ type LoginRequest struct {
 }
 
 type LoginResponse struct {
-	Token string `json:"token"`
+	ID    int32  `json:"id"`
+	Email string `json:"email"`
 }

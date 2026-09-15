@@ -11,16 +11,19 @@ func main() {
 	viperConfig := config.NewViper()
 	log := config.NewLogger(viperConfig)
 	db := config.NewDatabase(viperConfig, log)
+	redisClient := config.NewRedisClient(viperConfig, log)
 	validate := config.NewValidator(viperConfig)
 	app := config.NewFiber(viperConfig)
 
 	config.Bootstrap(&config.BootstrapConfig{
-		App:      app,
-		DB:       db,
-		Config:   viperConfig,
-		Validate: validate,
-		Log:      log,
+		App:         app,
+		DB:          db,
+		RedisClient: redisClient,
+		Config:      viperConfig,
+		Validate:    validate,
+		Log:         log,
 	})
+	defer redisClient.Close()
 
 	webPort := viperConfig.GetInt("web.port")
 	err := app.Listen(fmt.Sprintf(":%d", webPort), fiber.ListenConfig{

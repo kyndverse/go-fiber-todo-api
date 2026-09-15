@@ -16,5 +16,10 @@ type LoginRequest struct {
 }
 
 type LoginResponse struct {
-	Token string `json:"token"`
+	ID    int32  `json:"id"`
+	Email string `json:"email"`
+}
+
+type CSRFResponse struct {
+	Csrf_token string `json:"csrf_token"`
 }

@@ -1,19 +1,27 @@
 package auth
 
 import (
-	"context"
-
-	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
+	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
+	"github.com/gofiber/fiber/v3"
 )
 
-const UserIDKey string = "userID"
+const (
+	userIDKey  = "user_id"
+	sessionKey = "session"
+)
 
-func CurrentUserID(ctx context.Context) (int32, error) {
-	userID, ok := ctx.Value(UserIDKey).(int32)
+func SetUserID(c fiber.Ctx, userID int32) {
+	c.Locals(userIDKey, userID)
+}
 
-	if !ok {
-		return 0, domain.NewError(domain.ErrorUnauthorized, "unauthorized")
-	}
+func GetUserID(c fiber.Ctx) int32 {
+	return c.Locals(userIDKey).(int32)
+}
 
-	return userID, nil
+func SetSession(c fiber.Ctx, session *entity.Session) {
+	c.Locals(sessionKey, session)
+}
+
+func GetSession(c fiber.Ctx) *entity.Session {
+	return c.Locals(sessionKey).(*entity.Session)
 }

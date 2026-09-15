@@ -3,11 +3,12 @@ package domain
 type ErrorType string
 
 const (
-	ErrorNotFound     ErrorType = "NOT_FOUND"
-	ErrorConflict     ErrorType = "CONFLICT"
-	ErrorUnauthorized ErrorType = "UNAUTHORIZED"
-	ErrorForbidden    ErrorType = "FORBIDDEN"
-	ErrorBadRequest   ErrorType = "BAD_REQUEST"
+	ErrorNotFound        ErrorType = "NOT_FOUND"
+	ErrorConflict        ErrorType = "CONFLICT"
+	ErrorUnauthorized    ErrorType = "UNAUTHORIZED"
+	ErrorForbidden       ErrorType = "FORBIDDEN"
+	ErrorBadRequest      ErrorType = "BAD_REQUEST"
+	ErrInvalidCredential ErrorType = "UNAUTHORIZED"
 )
 
 type AppError struct {

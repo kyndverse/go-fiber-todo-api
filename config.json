@@ -21,8 +21,10 @@
       "lifetime": 300
     }
   },
-  "jwt": {
-    "secret": "5kzaUuDTR7tB4BLlLyMuRMeatsZlK7SdZB6nQceKoe9",
-    "expiration": 10
+  "redis": {
+    "host": "localhost",
+    "port": 6379,
+    "password": "",
+    "database": 0
   }
 }

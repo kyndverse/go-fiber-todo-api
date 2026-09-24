@@ -51,6 +51,11 @@ func (s *authUseCaseImpl) Register(ctx context.Context, request *model.RegisterU
 		return nil, domain.NewError(domain.ErrorConflict, "email already used")
 	}
 
+	if !errors.Is(err, gorm.ErrRecordNotFound) {
+		s.Log.WithError(err).Error("error finding user by email")
+		return nil, err
+	}
+
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
 	if err != nil {
 		s.Log.WithError(err).Error("error hashing password")

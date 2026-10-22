@@ -27,7 +27,6 @@ func NewAuthController(logger *logrus.Logger, authUseCase usecase.AuthUseCase) A
 func (ac authControllerImpl) Register(c fiber.Ctx) error {
 	request := new(model.RegisterUserRequest)
 	if err := c.Bind().Body(request); err != nil {
-		ac.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 
@@ -49,7 +48,6 @@ func (ac authControllerImpl) Login(c fiber.Ctx) error {
 
 	request := new(model.LoginRequest)
 	if err := c.Bind().Body(request); err != nil {
-		ac.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 

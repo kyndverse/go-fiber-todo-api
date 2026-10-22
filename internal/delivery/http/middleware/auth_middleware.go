@@ -28,8 +28,16 @@ func (m *AuthMiddleware) Authenticate(c fiber.Ctx) error {
 		return fiber.ErrUnauthorized
 	}
 
+	c.SetContext(auth.WithUserID(c.Context(), session.UserID))
+
 	auth.SetUserID(c, session.UserID)
 	auth.SetSession(c, session)
 
-	return c.Next()
+	if err := c.Next(); err != nil {
+		if herr := c.App().Config().ErrorHandler(c, err); herr != nil {
+			_ = c.SendStatus(fiber.StatusInternalServerError)
+		}
+	}
+
+	return nil
 }

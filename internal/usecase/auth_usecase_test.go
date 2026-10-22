@@ -239,9 +239,6 @@ func TestAuthUseCase_Register_ValidationError(t *testing.T) {
 
 	request := &model.RegisterUserRequest{}
 
-	sqlMock.ExpectBegin()
-	sqlMock.ExpectRollback()
-
 	response, err := authUseCase.Register(
 		context.Background(),
 		request,

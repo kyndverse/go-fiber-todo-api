@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
@@ -35,45 +36,41 @@ func NewAuthUseCase(db *gorm.DB, logger *logrus.Logger, userRepo repository.User
 }
 
 func (s *authUseCaseImpl) Register(ctx context.Context, request *model.RegisterUserRequest) (*model.RegisterUserResponse, error) {
+	if err := s.Validate.Struct(request); err != nil {
+		return nil, fmt.Errorf("validate register request: %w", err)
+	}
+
 	tx := s.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
-
-	if err := s.Validate.Struct(request); err != nil {
-		s.Log.WithError(err).Warn("error validating request body")
-		return nil, err
-	}
 
 	var user entity.User
 	err := s.UserRepo.FindByEmail(tx, &user, request.Email)
 
 	if err == nil {
-		s.Log.Warn("user with this email already exists")
 		return nil, domain.NewError(domain.ErrorConflict, "email already used")
 	}
 
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		s.Log.WithError(err).Error("error finding user by email")
 		return nil, err
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
 	if err != nil {
-		s.Log.WithError(err).Error("error hashing password")
-		return nil, err
+		return nil, fmt.Errorf("hash register password: %w", err)
 	}
 
 	user.Password = string(hashedPassword)
 	user.Email = request.Email
 
 	if err := s.UserRepo.Create(tx, &user); err != nil {
-		s.Log.WithError(err).Error("error creating user")
-		return nil, err
+		return nil, fmt.Errorf("create user: %w", err)
 	}
 
 	if err := tx.Commit().Error; err != nil {
-		s.Log.WithError(err).Error("error creating user")
-		return nil, err
+		return nil, fmt.Errorf("commit register user: %w", err)
 	}
+
+	s.Log.WithContext(ctx).Info("register success")
 
 	return &model.RegisterUserResponse{
 		ID:    user.ID,
@@ -82,45 +79,41 @@ func (s *authUseCaseImpl) Register(ctx context.Context, request *model.RegisterU
 }
 
 func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest, oldSessionID string) (*model.LoginResponse, string, error) {
+	if err := s.Validate.Struct(request); err != nil {
+		return nil, "", fmt.Errorf("validate login request: %w", err)
+	}
+
 	tx := s.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
-
-	if err := s.Validate.Struct(request); err != nil {
-		s.Log.WithError(err).Warn("error validating request body")
-		return nil, "", err
-	}
 
 	user := new(entity.User)
 	if err := s.UserRepo.FindByEmail(tx, user, request.Email); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			s.Log.WithError(err).Warn("email not found")
 			return nil, "", domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
 		}
-		s.Log.WithError(err).Error("error finding user by email")
-		return nil, "", err
+		return nil, "", fmt.Errorf("find email: %w", err)
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
-		s.Log.WithError(err).Error("error comparing password")
+		s.Log.WithContext(ctx).Warn("login failed")
+
 		return nil, "", domain.NewError(domain.ErrInvalidCredential, "email or password wrong")
 	}
 
 	if oldSessionID != "" {
 		if err := s.sessionRepo.Delete(ctx, oldSessionID); err != nil {
-			s.Log.WithError(err).Error("error delete session")
+			return nil, "", fmt.Errorf("delete session: %w", err)
 		}
 	}
 
 	sessionID, err := auth.GenerateSecureToken()
 	if err != nil {
-		s.Log.WithError(err).Error("error generate session ID")
-		return nil, "", err
+		return nil, "", fmt.Errorf("generate token: %w", err)
 	}
 
 	csrfToken, err := auth.GenerateSecureToken()
 	if err != nil {
-		s.Log.WithError(err).Error("error generate csrf token")
-		return nil, "", err
+		return nil, "", fmt.Errorf("generate token: %w", err)
 	}
 
 	const sessionDuration = 24 * time.Hour
@@ -135,9 +128,10 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 	}
 
 	if err := s.sessionRepo.Create(ctx, session, sessionDuration); err != nil {
-		s.Log.WithError(err).Error("error creating session")
-		return nil, "", err
+		return nil, "", fmt.Errorf("create session: %w", err)
 	}
+
+	s.Log.WithContext(ctx).Info("login success")
 
 	response := &model.LoginResponse{
 		ID:    user.ID,
@@ -154,8 +148,7 @@ func (s *authUseCaseImpl) Logout(ctx context.Context, sessionID string) error {
 	}
 
 	if err := s.sessionRepo.Delete(ctx, sessionID); err != nil {
-		s.Log.WithError(err).Error("error delete session")
-		return err
+		return fmt.Errorf("delete session: %w", err)
 	}
 
 	return nil
@@ -167,8 +160,7 @@ func (s *authUseCaseImpl) Me(ctx context.Context, userID int32) (*model.UserResp
 
 	user := new(entity.User)
 	if err := s.UserRepo.FindById(tx, user, userID); err != nil {
-		s.Log.WithError(err).Error("error find user by id")
-		return nil, err
+		return nil, fmt.Errorf("find user: %w", err)
 	}
 
 	response := &model.UserResponse{

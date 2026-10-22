@@ -13,7 +13,7 @@ func main() {
 	db := config.NewDatabase(viperConfig, log)
 	redisClient := config.NewRedisClient(viperConfig, log)
 	validate := config.NewValidator(viperConfig)
-	app := config.NewFiber(viperConfig)
+	app := config.NewFiber(viperConfig, log)
 
 	config.Bootstrap(&config.BootstrapConfig{
 		App:         app,

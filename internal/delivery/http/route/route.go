@@ -4,17 +4,24 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/delivery/http/middleware"
 	"github.com/gofiber/fiber/v3"
+	recoverer "github.com/gofiber/fiber/v3/middleware/recover"
+	"github.com/gofiber/fiber/v3/middleware/requestid"
 )
 
 type RouteConfig struct {
-	App            *fiber.App
-	TodoController http.TodoController
-	AuthController http.AuthController
-	AuthMiddleware *middleware.AuthMiddleware
-	CSRFMiddleware *middleware.CSRFMiddleware
+	App              *fiber.App
+	TodoController   http.TodoController
+	AuthController   http.AuthController
+	AuthMiddleware   *middleware.AuthMiddleware
+	CSRFMiddleware   *middleware.CSRFMiddleware
+	LoggerMiddleware *middleware.RequestLoggerMiddleware
 }
 
 func (c *RouteConfig) Setup() {
+	c.App.Use(requestid.New())
+	c.App.Use(c.LoggerMiddleware.Logger)
+	c.App.Use(recoverer.New())
+
 	c.SetupGuestRoute()
 	c.SetupAuthRoute()
 }

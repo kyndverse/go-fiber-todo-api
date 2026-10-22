@@ -1,13 +1,14 @@
 {
   "app": {
-    "name": "go-fiber-todo-api"
+    "name": "go-fiber-todo-api",
+    "env": "developmnent"
   },
   "web": {
     "prefork": false,
     "port": 3000
   },
   "log": {
-    "level": 6
+    "level": "debug"
   },
   "database": {
     "username": "root",

@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/domain/entity"
@@ -30,13 +31,12 @@ func NewTodoUseCase(db *gorm.DB, logger *logrus.Logger, todoRepository repositor
 }
 
 func (t *todoUseCaseImpl) Create(ctx context.Context, request *model.CreateTodoRequest) (*model.TodoResponse, error) {
+	if err := t.Validate.Struct(request); err != nil {
+		return nil, fmt.Errorf("validate request: %w", err)
+	}
+
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
-
-	if err := t.Validate.Struct(request); err != nil {
-		t.Log.WithError(err).Warn("error validating request body")
-		return nil, err
-	}
 
 	todo := &entity.Todo{
 		Description: request.Description,
@@ -44,14 +44,14 @@ func (t *todoUseCaseImpl) Create(ctx context.Context, request *model.CreateTodoR
 	}
 
 	if err := t.TodoRepo.Create(tx, todo); err != nil {
-		t.Log.WithError(err).Error("error creating todo")
-		return nil, err
+		return nil, fmt.Errorf("create todo: %w", err)
 	}
 
 	if err := tx.Commit().Error; err != nil {
-		t.Log.WithError(err).Error("error creating todo")
-		return nil, err
+		return nil, fmt.Errorf("commit todo: %w", err)
 	}
+
+	t.Log.WithContext(ctx).Info("create todo success")
 
 	return &model.TodoResponse{
 		Id:          todo.Id,
@@ -61,23 +61,20 @@ func (t *todoUseCaseImpl) Create(ctx context.Context, request *model.CreateTodoR
 }
 
 func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoRequest) (*model.TodoResponse, error) {
+	if err := t.Validate.Struct(request); err != nil {
+		return nil, fmt.Errorf("validate request: %w", err)
+	}
+
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
-
-	if err := t.Validate.Struct(request); err != nil {
-		t.Log.WithError(err).Warn("error validating request body")
-		return nil, err
-	}
 
 	todo := new(entity.Todo)
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			t.Log.WithError(err).Warn("todo not found")
 			return nil, domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
 
-		t.Log.WithError(err).Error("error finding todo")
-		return nil, err
+		return nil, fmt.Errorf("find todo: %w", err)
 	}
 
 	todo.Id = request.ID
@@ -91,14 +88,15 @@ func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoR
 	}
 
 	if err := t.TodoRepo.Update(tx, todo); err != nil {
-		t.Log.WithError(err).Error("error updating todo")
-		return nil, err
+		return nil, fmt.Errorf("update todo: %w", err)
 	}
 
 	if err := tx.Commit().Error; err != nil {
 		t.Log.WithError(err).Error("error updating todo")
-		return nil, err
+		return nil, fmt.Errorf("commit todo: %w", err)
 	}
+
+	t.Log.WithContext(ctx).Info("update todo success")
 
 	return &model.TodoResponse{
 		Id:          todo.Id,
@@ -108,23 +106,19 @@ func (t *todoUseCaseImpl) Update(ctx context.Context, request *model.UpdateTodoR
 }
 
 func (t *todoUseCaseImpl) Get(ctx context.Context, request *model.GetTodoRequest) (*model.TodoResponse, error) {
+	if err := t.Validate.Struct(request); err != nil {
+		return nil, fmt.Errorf("validate request: %w", err)
+	}
+
 	tx := t.DB.WithContext(ctx).Begin()
 	defer tx.Rollback()
-
-	if err := t.Validate.Struct(request); err != nil {
-		t.Log.WithError(err).Warn("error validating request body")
-		return nil, err
-	}
 
 	todo := new(entity.Todo)
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			t.Log.WithError(err).Warn("todo not found")
 			return nil, domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
-
-		t.Log.WithError(err).Error("error finding todo by id")
-		return nil, err
+		return nil, fmt.Errorf("find todo: %w", err)
 	}
 
 	return &model.TodoResponse{
@@ -142,23 +136,21 @@ func (t *todoUseCaseImpl) Delete(ctx context.Context, request *model.DeleteTodoR
 	todo := new(entity.Todo)
 	if err := t.TodoRepo.FindById(tx, todo, request.ID); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			t.Log.WithError(err).Warn("todo not found")
 			return domain.NewError(domain.ErrorNotFound, "todo not found")
 		}
 
-		t.Log.WithError(err).Error("error finding todo")
-		return err
+		return fmt.Errorf("find todo: %w", err)
 	}
 
 	if err := t.TodoRepo.Delete(tx, todo); err != nil {
-		t.Log.WithError(err).Error("error deleting todo")
-		return err
+		return fmt.Errorf("delete todo: %w", err)
 	}
 
 	if err := tx.Commit().Error; err != nil {
-		t.Log.WithError(err).Error("error deleting todo")
-		return err
+		return fmt.Errorf("commit todo: %w", err)
 	}
+
+	t.Log.WithContext(ctx).Info("delete todo success")
 
 	return nil
 }
@@ -169,8 +161,7 @@ func (t *todoUseCaseImpl) Search(ctx context.Context, request *model.SearchTodoR
 
 	todos, total, err := t.TodoRepo.Search(tx, request)
 	if err != nil {
-		t.Log.WithError(err).Error("error finding todo")
-		return nil, 0, err
+		return nil, 0, fmt.Errorf("search todo: %w", err)
 	}
 
 	responses := make([]model.TodoResponse, len(todos))

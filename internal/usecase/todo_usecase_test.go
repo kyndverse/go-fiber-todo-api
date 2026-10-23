@@ -120,9 +120,6 @@ func TestTodoUseCase_Create_ValidationError(t *testing.T) {
 
 	request := &model.CreateTodoRequest{}
 
-	sqlMock.ExpectBegin()
-	sqlMock.ExpectRollback()
-
 	response, err := todoUseCase.Create(
 		context.Background(),
 		request,

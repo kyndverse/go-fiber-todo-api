@@ -26,7 +26,6 @@ func NewTodoController(logger *logrus.Logger, useCase usecase.TodoUseCase) TodoC
 func (t *todoControllerImpl) Create(ctx fiber.Ctx) error {
 	request := new(model.CreateTodoRequest)
 	if err := ctx.Bind().Body(request); err != nil {
-		t.Log.WithError(err).Warn("error parsing request body")
 		return err
 	}
 
@@ -75,7 +74,6 @@ func (t *todoControllerImpl) List(ctx fiber.Ctx) error {
 func (t *todoControllerImpl) Get(ctx fiber.Ctx) error {
 	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
@@ -98,7 +96,6 @@ func (t *todoControllerImpl) Get(ctx fiber.Ctx) error {
 func (t *todoControllerImpl) Update(ctx fiber.Ctx) error {
 	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 
@@ -124,7 +121,6 @@ func (t *todoControllerImpl) Update(ctx fiber.Ctx) error {
 func (t *todoControllerImpl) Delete(ctx fiber.Ctx) error {
 	id, err := strconv.ParseInt(ctx.Params("id"), 10, 32)
 	if err != nil {
-		t.Log.WithError(err).Warn("error parsing params")
 		return fiber.ErrBadRequest
 	}
 

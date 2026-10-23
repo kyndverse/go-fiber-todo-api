@@ -51,7 +51,7 @@ func (s *authUseCaseImpl) Register(ctx context.Context, request *model.RegisterU
 	}
 
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, err
+		return nil, fmt.Errorf("find user: %w", err)
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(request.Password), bcrypt.DefaultCost)
@@ -88,14 +88,21 @@ func (s *authUseCaseImpl) Login(ctx context.Context, request *model.LoginRequest
 
 	user := new(entity.User)
 	if err := s.UserRepo.FindByEmail(tx, user, request.Email); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, "", domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
+		if !errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, "", fmt.Errorf("find email: %w", err)
 		}
-		return nil, "", fmt.Errorf("find email: %w", err)
+
+		return nil, "", domain.NewError(domain.ErrorUnauthorized, "email or password wrong")
 	}
 
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(request.Password)); err != nil {
-		s.Log.WithContext(ctx).Warn("login failed")
+		if !errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, "", fmt.Errorf("compare password: %w", err)
+		}
+
+		s.Log.WithContext(ctx).WithFields(logrus.Fields{
+			"reason": "invalid_password",
+		}).Warn("login failed")
 
 		return nil, "", domain.NewError(domain.ErrInvalidCredential, "email or password wrong")
 	}
@@ -150,6 +157,8 @@ func (s *authUseCaseImpl) Logout(ctx context.Context, sessionID string) error {
 	if err := s.sessionRepo.Delete(ctx, sessionID); err != nil {
 		return fmt.Errorf("delete session: %w", err)
 	}
+
+	s.Log.WithContext(ctx).Info("logout success")
 
 	return nil
 }

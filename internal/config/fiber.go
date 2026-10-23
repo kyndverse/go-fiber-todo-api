@@ -11,15 +11,14 @@ import (
 	"github.com/IhsanJati/go-fiber-todo-api/internal/model"
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v3"
-	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 )
 
 func NewFiber(config *viper.Viper, log *logrus.Logger) *fiber.App {
 	var app = fiber.New(fiber.Config{
-		AppName:             config.GetString("app.name"),
-		ErrorHandler:        NewErrorHandler(log),
+		AppName:      config.GetString("app.name"),
+		ErrorHandler: NewErrorHandler(log),
 	})
 
 	return app
@@ -30,9 +29,7 @@ func NewErrorHandler(log *logrus.Logger) fiber.ErrorHandler {
 		resErr := ErrorHandler(c, err)
 
 		if c.Response().StatusCode() >= 500 {
-			log.WithField("request_id", requestid.FromContext(c)).
-				WithError(err).
-				Error("request failed")
+			log.WithContext(c.Context()).WithError(err).Error("request failed")
 		}
 		return resErr
 	}

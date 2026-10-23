@@ -1,0 +1,7 @@
+.git
+.idea
+.github
+.env
+config*.json
+docker-compose.yaml
+observability

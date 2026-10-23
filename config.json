@@ -1,7 +1,7 @@
 {
   "app": {
     "name": "go-fiber-todo-api",
-    "env": "developmnent"
+    "env": "development"
   },
   "web": {
     "prefork": false,

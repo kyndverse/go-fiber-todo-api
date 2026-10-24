@@ -1,18 +1,25 @@
 package middleware
 
 import (
+	"errors"
+	"fmt"
+
 	"github.com/IhsanJati/go-fiber-todo-api/internal/auth"
 	"github.com/IhsanJati/go-fiber-todo-api/internal/repository"
 	"github.com/gofiber/fiber/v3"
+	"github.com/redis/go-redis/v9"
+	"github.com/sirupsen/logrus"
 )
 
 type AuthMiddleware struct {
-	sessionRepository repository.SessionRepository
+	Log               *logrus.Logger
+	SessionRepository repository.SessionRepository
 }
 
-func NewAuthMiddleware(sessionRepository repository.SessionRepository) *AuthMiddleware {
+func NewAuthMiddleware(logger *logrus.Logger, sessionRepository repository.SessionRepository) *AuthMiddleware {
 	return &AuthMiddleware{
-		sessionRepository: sessionRepository,
+		Log:               logger,
+		SessionRepository: sessionRepository,
 	}
 }
 
@@ -23,9 +30,12 @@ func (m *AuthMiddleware) Authenticate(c fiber.Ctx) error {
 		return fiber.ErrUnauthorized
 	}
 
-	session, err := m.sessionRepository.FindByID(c.Context(), sessionID)
+	session, err := m.SessionRepository.FindByID(c.Context(), sessionID)
 	if err != nil {
-		return fiber.ErrUnauthorized
+		if errors.Is(err, redis.Nil) {
+			return fiber.ErrUnauthorized
+		}
+		return fmt.Errorf("find session: %w", err)
 	}
 
 	c.SetContext(auth.WithUserID(c.Context(), session.UserID))
@@ -33,11 +43,5 @@ func (m *AuthMiddleware) Authenticate(c fiber.Ctx) error {
 	auth.SetUserID(c, session.UserID)
 	auth.SetSession(c, session)
 
-	if err := c.Next(); err != nil {
-		if herr := c.App().Config().ErrorHandler(c, err); herr != nil {
-			_ = c.SendStatus(fiber.StatusInternalServerError)
-		}
-	}
-
-	return nil
+	return c.Next()
 }

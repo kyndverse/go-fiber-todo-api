@@ -1,0 +1,31 @@
+{
+  "app": {
+    "name": "go-fiber-todo-api",
+    "env": "development"
+  },
+  "web": {
+    "prefork": false,
+    "port": 8080
+  },
+  "log": {
+    "level": "debug"
+  },
+  "database": {
+    "username": "todo",
+    "password": "todo",
+    "host": "mysql",
+    "port": 3306,
+    "name": "todo_db",
+    "pool": {
+      "idle": 10,
+      "max": 100,
+      "lifetime": 300
+    }
+  },
+  "redis": {
+    "host": "redis",
+    "port": 6379,
+    "password": "",
+    "database": 0
+  }
+}
